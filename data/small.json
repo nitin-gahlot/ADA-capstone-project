@@ -1,0 +1,512 @@
+{
+  "name": "small",
+  "depot_id": 0,
+  "locations": [
+    {
+      "node_id": 0,
+      "name": "ParcelPilot HUB",
+      "x": 50.0,
+      "y": 50.0,
+      "is_depot": true
+    },
+    {
+      "node_id": 1,
+      "name": "Lavender Enclave",
+      "x": 86.3,
+      "y": 29.0,
+      "is_depot": false
+    },
+    {
+      "node_id": 2,
+      "name": "Monsoon Park",
+      "x": 33.7,
+      "y": 71.8,
+      "is_depot": false
+    },
+    {
+      "node_id": 3,
+      "name": "Orchid Point",
+      "x": 75.8,
+      "y": 89.9,
+      "is_depot": false
+    },
+    {
+      "node_id": 4,
+      "name": "Marigold Plaza",
+      "x": 30.5,
+      "y": 42.0,
+      "is_depot": false
+    },
+    {
+      "node_id": 5,
+      "name": "Orchid Market",
+      "x": 58.2,
+      "y": 3.9,
+      "is_depot": false
+    },
+    {
+      "node_id": 6,
+      "name": "Maple Heights",
+      "x": 93.9,
+      "y": 21.0,
+      "is_depot": false
+    },
+    {
+      "node_id": 7,
+      "name": "Teak Towers",
+      "x": 7.4,
+      "y": 97.7,
+      "is_depot": false
+    },
+    {
+      "node_id": 8,
+      "name": "Jasmine Court",
+      "x": 17.6,
+      "y": 13.8,
+      "is_depot": false
+    },
+    {
+      "node_id": 9,
+      "name": "Neem Residency",
+      "x": 5.6,
+      "y": 52.2,
+      "is_depot": false
+    },
+    {
+      "node_id": 10,
+      "name": "Orchid Park",
+      "x": 59.3,
+      "y": 95.4,
+      "is_depot": false
+    },
+    {
+      "node_id": 11,
+      "name": "Silver Plaza",
+      "x": 31.0,
+      "y": 42.8,
+      "is_depot": false
+    },
+    {
+      "node_id": 12,
+      "name": "Peacock Towers",
+      "x": 14.1,
+      "y": 41.9,
+      "is_depot": false
+    },
+    {
+      "node_id": 13,
+      "name": "Coral Colony",
+      "x": 38.2,
+      "y": 76.6,
+      "is_depot": false
+    },
+    {
+      "node_id": 14,
+      "name": "Maple Towers",
+      "x": 65.6,
+      "y": 76.4,
+      "is_depot": false
+    },
+    {
+      "node_id": 15,
+      "name": "Maple Park",
+      "x": 19.6,
+      "y": 4.7,
+      "is_depot": false
+    }
+  ],
+  "roads": [
+    [
+      0,
+      1,
+      46.72
+    ],
+    [
+      0,
+      2,
+      34.77
+    ],
+    [
+      0,
+      4,
+      26.78
+    ],
+    [
+      0,
+      6,
+      75.4
+    ],
+    [
+      0,
+      11,
+      27.61
+    ],
+    [
+      1,
+      5,
+      52.5
+    ],
+    [
+      1,
+      6,
+      15.94
+    ],
+    [
+      2,
+      7,
+      52.12
+    ],
+    [
+      2,
+      11,
+      37.01
+    ],
+    [
+      2,
+      13,
+      6.63
+    ],
+    [
+      3,
+      10,
+      25.73
+    ],
+    [
+      3,
+      13,
+      42.65
+    ],
+    [
+      3,
+      14,
+      20.46
+    ],
+    [
+      4,
+      8,
+      31.88
+    ],
+    [
+      4,
+      9,
+      35.36
+    ],
+    [
+      4,
+      11,
+      1.24
+    ],
+    [
+      4,
+      12,
+      17.13
+    ],
+    [
+      5,
+      6,
+      40.34
+    ],
+    [
+      5,
+      15,
+      42.07
+    ],
+    [
+      7,
+      9,
+      53.29
+    ],
+    [
+      7,
+      13,
+      52.64
+    ],
+    [
+      8,
+      12,
+      38.84
+    ],
+    [
+      8,
+      15,
+      11.74
+    ],
+    [
+      9,
+      11,
+      30.37
+    ],
+    [
+      9,
+      12,
+      18.97
+    ],
+    [
+      10,
+      13,
+      31.4
+    ],
+    [
+      10,
+      14,
+      20.6
+    ],
+    [
+      11,
+      12,
+      21.23
+    ],
+    [
+      12,
+      15,
+      51.62
+    ],
+    [
+      13,
+      14,
+      29.47
+    ]
+  ],
+  "parcels": [
+    {
+      "parcel_id": "PX-0001",
+      "destination": 15,
+      "weight": 7,
+      "priority": "PRIORITY",
+      "deadline": 270,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0002",
+      "destination": 7,
+      "weight": 22,
+      "priority": "STANDARD",
+      "deadline": 480,
+      "fragile": true
+    },
+    {
+      "parcel_id": "PX-0003",
+      "destination": 8,
+      "weight": 2,
+      "priority": "STANDARD",
+      "deadline": 390,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0004",
+      "destination": 14,
+      "weight": 18,
+      "priority": "STANDARD",
+      "deadline": 570,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0005",
+      "destination": 8,
+      "weight": 11,
+      "priority": "STANDARD",
+      "deadline": 720,
+      "fragile": true
+    },
+    {
+      "parcel_id": "PX-0006",
+      "destination": 7,
+      "weight": 16,
+      "priority": "EXPRESS",
+      "deadline": 90,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0007",
+      "destination": 11,
+      "weight": 17,
+      "priority": "PRIORITY",
+      "deadline": 210,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0008",
+      "destination": 11,
+      "weight": 7,
+      "priority": "STANDARD",
+      "deadline": 330,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0009",
+      "destination": 7,
+      "weight": 19,
+      "priority": "EXPRESS",
+      "deadline": 90,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0010",
+      "destination": 4,
+      "weight": 7,
+      "priority": "STANDARD",
+      "deadline": 300,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0011",
+      "destination": 6,
+      "weight": 4,
+      "priority": "EXPRESS",
+      "deadline": 60,
+      "fragile": true
+    },
+    {
+      "parcel_id": "PX-0012",
+      "destination": 8,
+      "weight": 22,
+      "priority": "PRIORITY",
+      "deadline": 240,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0013",
+      "destination": 7,
+      "weight": 16,
+      "priority": "STANDARD",
+      "deadline": 390,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0014",
+      "destination": 7,
+      "weight": 21,
+      "priority": "PRIORITY",
+      "deadline": 390,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0015",
+      "destination": 8,
+      "weight": 22,
+      "priority": "STANDARD",
+      "deadline": 240,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0016",
+      "destination": 6,
+      "weight": 25,
+      "priority": "PRIORITY",
+      "deadline": 450,
+      "fragile": true
+    },
+    {
+      "parcel_id": "PX-0017",
+      "destination": 4,
+      "weight": 17,
+      "priority": "STANDARD",
+      "deadline": 390,
+      "fragile": true
+    },
+    {
+      "parcel_id": "PX-0018",
+      "destination": 8,
+      "weight": 25,
+      "priority": "PRIORITY",
+      "deadline": 270,
+      "fragile": true
+    },
+    {
+      "parcel_id": "PX-0019",
+      "destination": 8,
+      "weight": 11,
+      "priority": "PRIORITY",
+      "deadline": 420,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0020",
+      "destination": 5,
+      "weight": 5,
+      "priority": "PRIORITY",
+      "deadline": 390,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0021",
+      "destination": 13,
+      "weight": 18,
+      "priority": "STANDARD",
+      "deadline": 720,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0022",
+      "destination": 10,
+      "weight": 10,
+      "priority": "PRIORITY",
+      "deadline": 360,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0023",
+      "destination": 5,
+      "weight": 9,
+      "priority": "STANDARD",
+      "deadline": 270,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0024",
+      "destination": 5,
+      "weight": 18,
+      "priority": "PRIORITY",
+      "deadline": 420,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0025",
+      "destination": 5,
+      "weight": 16,
+      "priority": "STANDARD",
+      "deadline": 330,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0026",
+      "destination": 6,
+      "weight": 24,
+      "priority": "EXPRESS",
+      "deadline": 150,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0027",
+      "destination": 14,
+      "weight": 24,
+      "priority": "STANDARD",
+      "deadline": 630,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0028",
+      "destination": 4,
+      "weight": 12,
+      "priority": "STANDARD",
+      "deadline": 630,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0029",
+      "destination": 5,
+      "weight": 18,
+      "priority": "STANDARD",
+      "deadline": 420,
+      "fragile": false
+    },
+    {
+      "parcel_id": "PX-0030",
+      "destination": 3,
+      "weight": 16,
+      "priority": "STANDARD",
+      "deadline": 660,
+      "fragile": false
+    }
+  ]
+}

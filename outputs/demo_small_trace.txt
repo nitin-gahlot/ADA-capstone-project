@@ -1,0 +1,195 @@
+﻿
+  ____                     _ ____  _ _       _
+ |  _ \ __ _ _ __ ___ ___ | |  _ \(_) | ___ | |_
+ | |_) / _` | '__/ __/ _ \| | |_) | | |/ _ \| __|
+ |  __/ (_| | | | (_|  __/| |  __/| | | (_) | |_
+ |_|   \__,_|_|  \___\___||_|_|   |_|_|\___/ \__|
+
+  Intelligent Courier Planning System   sort -> pack -> path -> route
+
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 1  ·  COURIER PROBLEM DESIGN AND PLANNING                           ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 1.1  Problem instance ───────────────────────────────────────────────────────
+│ Dataset                   small
+│ Delivery points           15 customers + 1 hub
+│ Road graph                30 undirected weighted roads (adjacency list)
+│ Parcels                   30
+│ Fleet                     2 van(s) x 60 kg capacity
+│ Total parcel weight       459 kg  -> at least 8 trips needed
+
+┌─ 1.2  Algorithm plan ─────────────────────────────────────────────────────────
+│ Step                   Algorithm                           Complexity    
+│ ─────────────────────  ──────────────────────────────────  ──────────────
+│ 1  Prioritise parcels  Merge sort (stable)                 O(n log n)    
+│ 2  Fill each van       0/1 Knapsack - Dynamic Programming  O(n * W)      
+│ 3  Road distances      Dijkstra (binary heap)              O((V+E) log V)
+│ 4  Visiting order      Nearest-Neighbour TSP + 2-opt       O(k^2)        
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 2  ·  PACKAGE PRIORITISATION AND BOX FILLING                        ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 2.1  Sorting - Merge Sort on (deadline, -priority, weight) ──────────────────
+│ Algorithm        Comparisons      Time  Stable on this data
+│ ───────────────  ───────────  ────────  ───────────────────
+│ merge  ◀ chosen          110  0.063 ms  yes                
+│ quick                    174  0.096 ms  yes                
+│ heap                     202  0.067 ms  yes                
+│ insertion                197  0.043 ms  yes                
+│
+│  #  Parcel   Service   Deadline  Kg  Value  Destination   
+│ ──  ───────  ────────  ────────  ──  ─────  ──────────────
+│  1  PX-0011  EXPRESS      09:00   4     68  Maple Heights 
+│  2  PX-0006  EXPRESS      09:30  16     68  Teak Towers   
+│  3  PX-0009  EXPRESS      09:30  19     68  Teak Towers   
+│  4  PX-0026  EXPRESS      10:30  24     66  Maple Heights 
+│  5  PX-0007  PRIORITY     11:30  17     44  Silver Plaza  
+│  6  PX-0012  PRIORITY     12:00  22     43  Jasmine Court 
+│  7  PX-0015  STANDARD     12:00  22     28  Jasmine Court 
+│  8  PX-0001  PRIORITY     12:30   7     42  Maple Park    
+│  9  PX-0018  PRIORITY     12:30  25     42  Jasmine Court 
+│ 10  PX-0023  STANDARD     12:30   9     27  Orchid Market 
+│ 11  PX-0010  STANDARD     13:00   7     27  Marigold Plaza
+│ 12  PX-0008  STANDARD     13:30   7     26  Silver Plaza  
+│ ... 18 more parcels in the dispatch queue
+
+┌─ 2.2  Box filling - 0/1 Knapsack DP for trip #1 (W = 60 kg) ──────────────────
+│ dp[i][c] = best value using the first i parcels with capacity c
+│ v = priority points + urgency bonus (+100 'at-risk' if due within 150 min of departure)
+│  i   parcel   w    v  c=0  c=6  c=12  c=18  c=24  c=30  c=36  c=42  c=48  c=54  c=60
+│ ──  ───────  ──  ───  ───  ───  ────  ────  ────  ────  ────  ────  ────  ────  ────
+│  0        -             0    0     0     0     0     0     0     0     0     0     0
+│  1  PX-0011   4  168    0  168   168   168   168   168   168   168   168   168   168
+│  2  PX-0006  16  168    0  168   168   168   336   336   336   336   336   336   336
+│  3  PX-0009  19  168    0  168   168   168   336   336   336   504   504   504   504
+│  4  PX-0026  24  166    0  168   168   168   336   336   336   504   504   504   504
+│  5  PX-0007  17   44    0  168   168   168   336   336   336   504   504   504   548
+│  6  PX-0012  22   43    0  168   168   168   336   336   336   504   504   504   548
+│  7  PX-0015  22   28    0  168   168   168   336   336   336   504   504   504   548
+│  8  PX-0001   7   42    0  168   210   210   336   378   378   504   546   546   548
+│  9  PX-0018  25   42    0  168   210   210   336   378   378   504   546   546   548
+│ 10  PX-0023   9   27    0  168   210   210   336   378   405   504   546   546   573
+│ (first 10 of 30 rows shown; answer dp[30][60] = 636)
+│
+│ DP optimum value          636 pts  using 60/60 kg
+│ Greedy ratio approx.      636 pts  using 60/60 kg  (100.0% of optimum)
+│ Van utilisation           ██████████████████████████████ 100.0%
+│ Selected parcel  Service   Kg  Value  Deadline  Destination   
+│ ───────────────  ────────  ──  ─────  ────────  ──────────────
+│ PX-0011          EXPRESS    4    168     09:00  Maple Heights 
+│ PX-0006          EXPRESS   16    168     09:30  Teak Towers   
+│ PX-0009          EXPRESS   19    168     09:30  Teak Towers   
+│ PX-0001          PRIORITY   7     42     12:30  Maple Park    
+│ PX-0010          STANDARD   7     27     13:00  Marigold Plaza
+│ PX-0020          PRIORITY   5     39     14:30  Orchid Market 
+│ PX-0003          STANDARD   2     24     14:30  Jasmine Court 
+
+┌─ 2.3  Packing plan - LIFO loading order for trip #1 ──────────────────────────
+│ Loaded first = delivered last (deepest in the van). Heavy at the bottom, fragile on top.
+│ (the delivery order used here comes from the route built in Phase 3)
+│ Load #  Parcel   Kg  Fragile  Destination   
+│ ──────  ───────  ──  ───────  ──────────────
+│      1  PX-0009  19           Teak Towers   
+│      2  PX-0006  16           Teak Towers   
+│      3  PX-0010   7           Marigold Plaza
+│      4  PX-0003   2           Jasmine Court 
+│      5  PX-0001   7           Maple Park    
+│      6  PX-0020   5           Orchid Market 
+│      7  PX-0011   4    yes    Maple Heights 
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 3  ·  ROUTE MAKER AND GRAPH PROCESSING                              ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 3.1  Dijkstra shortest paths from the HUB ───────────────────────────────────
+│ Graph                     |V| = 16, |E| = 30, connected = True
+│ Stop            Road dist  Straight  Hops  Shortest path (node ids)
+│ ──────────────  ─────────  ────────  ────  ────────────────────────
+│ Maple Heights       62.66     52.61     2  0 → 1 → 6               
+│ Orchid Market       99.22     46.82     2  0 → 1 → 5               
+│ Maple Park          70.40     54.56     3  0 → 4 → 8 → 15          
+│ Jasmine Court       58.66     48.58     2  0 → 4 → 8               
+│ Marigold Plaza      26.78     21.08     1  0 → 4                   
+│ Teak Towers         86.89     63.95     2  0 → 2 → 7               
+
+┌─ 3.2  Nearest-Neighbour TSP + 2-opt route ────────────────────────────────────
+│ Nearest neighbour         0 → 4 → 8 → 15 → 5 → 6 → 7 → 0   len = 389.25
+│ After 2-opt               0 → 6 → 5 → 15 → 8 → 4 → 7 → 0   len = 360.48
+│ Held-Karp optimum         0 → 7 → 4 → 8 → 15 → 5 → 6 → 0   len = 360.48
+│ Approximation ratio       NN = 1.080,  NN+2-opt = 1.000  (1.000 = optimal)
+
+┌─ 3.3  Trip #1 itinerary (departs 08:00) ──────────────────────────────────────
+│ #  Stop                Leg  Cumulative    ETA  Parcel (deadline)  Status       
+│ ─  ───────────────  ──────  ──────────  ─────  ─────────────────  ─────────────
+│ 1  Maple Heights     62.66       62.66  08:13  PX-0011 (09:00)    ✔ on time    
+│ 2  Orchid Market     40.34      103.00  08:25  PX-0020 (14:30)    ✔ on time    
+│ 3  Maple Park        42.07      145.07  08:37  PX-0001 (12:30)    ✔ on time    
+│ 4  Jasmine Court     11.74      156.81  08:43  PX-0003 (14:30)    ✔ on time    
+│ 5  Marigold Plaza    31.88      188.69  08:54  PX-0010 (13:00)    ✔ on time    
+│ 6  Teak Towers       84.90      273.59  09:15  PX-0006 (09:30)    ✔ on time    
+│                                                PX-0009 (09:30)    ✔ on time    
+│ 7  ParcelPilot HUB   86.89      360.48  09:36  -                  return to hub
+
+┌─ 3.4  Day plan - all trips (route sequence + route length) ───────────────────
+│ Trip  Van  Parcels   Load  Van utilisation      Stops   NN len  2-opt len  Window       On time
+│ ────  ───  ───────  ─────  ───────────────────  ─────  ───────  ─────────  ───────────  ───────
+│ #1    V1         7  60 kg  ████████████ 100.0%      6    389.2      360.5  08:00-09:36  7/7    
+│ #2    V2         4  60 kg  ████████████ 100.0%      4    377.7      337.8  08:00-09:24  4/4    
+│ #3    V2         3  55 kg  ███████████░ 91.7%       1    117.3      117.3  09:39-10:06  3/3    
+│ #4    V1         4  58 kg  ████████████ 96.7%       4    375.8      356.7  09:51-11:18  4/4    
+│ #5    V2         3  57 kg  ███████████░ 95.0%       3    364.3      351.0  10:21-11:43  3/3    
+│ #6    V1         3  60 kg  ████████████ 100.0%      3    215.5      215.5  11:33-12:29  3/3    
+│ #7    V2         3  56 kg  ███████████░ 93.3%       3    273.5      273.5  11:58-13:05  3/3    
+│ #8    V1         3  53 kg  ███████████░ 88.3%       3    235.8      235.8  12:44-13:43  3/3    
+│
+│ Parcels delivered         30/30
+│ Delivered on time         30/30 (100.0%)
+│ Total route length        2248.0 units  (~224.8 km)
+│ 2-opt saving vs NN        4.30%
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 4  ·  PERFORMANCE TESTING AND OPTIMIZATION                          ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 4.1  Runtime of major steps ─────────────────────────────────────────────────
+│ Step                           Time                                   Share
+│ ─────────────────────  ────────────  ──────────────────────────────  ──────
+│ sorting                    0.079 ms  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░    3.0%
+│ graph_build                0.026 ms  █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    1.0%
+│ knapsack_dp                0.928 ms  ████████████████████░░░░░░░░░░   35.2%
+│ dijkstra                   1.361 ms  ██████████████████████████████   51.7%
+│ tsp_nearest_neighbour      0.077 ms  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░    2.9%
+│ two_opt                    0.070 ms  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░    2.7%
+│ simulation                 0.093 ms  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░    3.5%
+│ comparisons(sort)=110, dp_cells=7686, dijkstra_runs=12, heap_pops=238, 2opt_moves=5
+
+┌─ 4.2  Design check - effect of each optimisation on this dataset ─────────────
+│ Variant                                    Trips  Distance  On time  On-time %
+│ ─────────────────────────────────────────  ─────  ────────  ───────  ─────────
+│ ParcelPilot (DP + deadline-aware + 2-opt)      8    2248.0    30/30     100.0%
+│ without deadline-aware values                  8    2361.3    29/30      96.7%
+│ without 2-opt (NN only)                        8    2349.1    30/30     100.0%
+│ greedy packing instead of DP                   9    2390.7    30/30     100.0%
+│ Full scaling tests (small -> xx-large): python main.py benchmark
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 5  ·  FINAL REPORT AND DEMONSTRATION                                ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 5.1  Result explanation ─────────────────────────────────────────────────────
+│ Parcels planned           30/30 in 8 trips with 2 van(s)
+│ On-time delivery          100.0%
+│ Average van fill          95.6%  (knapsack DP keeps vans nearly full)
+│ Route saving by 2-opt     4.30%  compared with nearest neighbour alone
+│ Documentation             README.md, docs/PHASE1_DESIGN.md, docs/FINAL_REPORT.md
+
+  ✔ plan saved      C:\ADA capstone\outputs\demo_small_plan.json
+  ✔ dashboard saved C:\ADA capstone\outputs\demo_small_dashboard.html

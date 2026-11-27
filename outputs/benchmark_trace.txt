@@ -1,0 +1,70 @@
+﻿
+  ____                     _ ____  _ _       _
+ |  _ \ __ _ _ __ ___ ___ | |  _ \(_) | ___ | |_
+ | |_) / _` | '__/ __/ _ \| | |_) | | |/ _ \| __|
+ |  __/ (_| | | | (_|  __/| |  __/| | | (_) | |_
+ |_|   \__,_|_|  \___\___||_|_|   |_|_|\___/ \__|
+
+  Phase 4 - Performance testing   sort -> pack -> path -> route
+
+
+┌─ PHASE 4  E1  Sorting algorithms on parcel records ───────────────────────────
+│     n  merge (ms)  quick (ms)  heap (ms)  insertion (ms)  timsort (ms)  merge cmp  quick cmp  heap cmp
+│ ─────  ──────────  ──────────  ─────────  ──────────────  ────────────  ─────────  ─────────  ────────
+│   100        0.21        0.23       0.27            0.42          0.03        544        656      1026
+│   500        1.31        1.50       1.72           10.13          0.20       3831       4571      7411
+│  1000        3.06        3.45       4.41           46.24          0.44       8718      10022     16814
+│  2000        6.59        7.85       9.92          167.58          0.78      19386      25144     37726
+│  4000       14.55       11.23      20.79          646.50          1.76      42818      43955     83426
+│  8000       29.22       24.80      44.41               -         10.95      93667     100048    182808
+│ 16000      179.52      146.49     347.09               -         22.62     203270     205969    397624
+
+┌─ PHASE 4  E2  Knapsack: exact DP vs approximation (W = 200 kg) ───────────────
+│ n=   25  cells=    5226  DP-2D     1.00 ms   DP-1D     0.93 ms   greedy  0.084 ms   greedy/opt = 1.000
+│ n=   50  cells=   10251  DP-2D     2.21 ms   DP-1D     1.72 ms   greedy  0.158 ms   greedy/opt = 1.000
+│ n=  100  cells=   20301  DP-2D     4.22 ms   DP-1D     3.41 ms   greedy  0.272 ms   greedy/opt = 0.999
+│ n=  200  cells=   40401  DP-2D     8.86 ms   DP-1D     6.31 ms   greedy  0.454 ms   greedy/opt = 0.993
+│ n=  400  cells=   80601  DP-2D    18.30 ms   DP-1D    12.49 ms   greedy  1.126 ms   greedy/opt = 1.000
+│ n=  800  cells=  161001  DP-2D    37.71 ms   DP-1D    26.02 ms   greedy  2.333 ms   greedy/opt = 0.999
+│ n= 1600  cells=  321801  DP-2D    79.53 ms   DP-1D    48.92 ms   greedy  4.824 ms   greedy/opt = 1.000
+
+┌─ PHASE 4  E3  Dijkstra on growing road networks ──────────────────────────────
+│ |V|=   51  |E|=   98  single-source Dijkstra    0.095 ms
+│ |V|=  101  |E|=  187  single-source Dijkstra    0.183 ms
+│ |V|=  201  |E|=  377  single-source Dijkstra    0.401 ms
+│ |V|=  401  |E|=  751  single-source Dijkstra    0.862 ms
+│ |V|=  801  |E|= 1492  single-source Dijkstra    1.718 ms
+│ |V|= 1601  |E|= 2971  single-source Dijkstra    4.072 ms
+│ |V|= 3201  |E|= 6003  single-source Dijkstra   10.217 ms
+
+┌─ PHASE 4  E4  TSP: NN vs 2-opt vs Held-Karp exact ────────────────────────────
+│ k=   5  NN    0.045 ms  2-opt     0.02 ms  2-opt gain  3.70%  HK      0.18 ms  ratio NN=1.042 2opt=1.000
+│ k=   7  NN    0.032 ms  2-opt     0.03 ms  2-opt gain  1.89%  HK      1.36 ms  ratio NN=1.034 2opt=1.014
+│ k=   9  NN    0.042 ms  2-opt     0.04 ms  2-opt gain  2.40%  HK      7.75 ms  ratio NN=1.038 2opt=1.013
+│ k=  11  NN    0.051 ms  2-opt     0.08 ms  2-opt gain  3.75%  HK     50.56 ms  ratio NN=1.040 2opt=1.000
+│ k=  20  NN    0.097 ms  2-opt     0.28 ms  2-opt gain  6.18%
+│ k=  40  NN    0.411 ms  2-opt     1.29 ms  2-opt gain 17.34%
+│ k=  80  NN    1.742 ms  2-opt     6.70 ms  2-opt gain 10.64%
+│ k= 160  NN    8.905 ms  2-opt    39.63 ms  2-opt gain 18.25%
+
+┌─ PHASE 4  E5  End-to-end pipeline ────────────────────────────────────────────
+│ small       30 parcels   15 customers  ->   7 trips        3.5 ms total  sorting=0.1  graph=0.0  knapsack=1.3  dijkstra=1.1  tsp=0.2  two=0.2  simulation=0.2
+│ medium     150 parcels   40 customers  ->  16 trips       41.7 ms total  sorting=0.7  graph=0.1  knapsack=28.0  dijkstra=8.2  tsp=0.7  two=1.1  simulation=0.6
+│ large      600 parcels  120 customers  ->  53 trips      555.4 ms total  sorting=3.9  graph=0.3  knapsack=438.3  dijkstra=77.6  tsp=5.7  two=6.1  simulation=5.2
+│ x-large   1500 parcels  300 customers  ->  97 trips     3377.0 ms total  sorting=12.4  graph=1.4  knapsack=2696.3  dijkstra=493.5  tsp=18.5  two=30.3  simulation=13.1
+│ xx-large  3000 parcels  500 customers  -> 158 trips    10652.6 ms total  sorting=32.5  graph=1.2  knapsack=8874.1  dijkstra=1292.4  tsp=39.8  two=90.3  simulation=25.1
+
+┌─ PHASE 4  E6  Optimisation effect (before vs after) ──────────────────────────
+│ medium   baseline (no cache, full DP)        50.4 ms  dijkstra runs   146  trips  16  dist    8288.3  on-time  82.0%
+│ medium   + Dijkstra cache                    39.7 ms  dijkstra runs    40  trips  16  dist    8288.3  on-time  82.0%
+│ medium   + cache + DP window 60              32.5 ms  dijkstra runs    40  trips  16  dist    8877.1  on-time  77.3%
+│ large    baseline (no cache, full DP)       696.5 ms  dijkstra runs   619  trips  53  dist   29277.8  on-time  87.3%
+│ large    + Dijkstra cache                   570.0 ms  dijkstra runs   121  trips  53  dist   29277.8  on-time  87.3%
+│ large    + cache + DP window 60             181.4 ms  dijkstra runs   121  trips  53  dist   29661.0  on-time  92.3%
+│ x-large  baseline (no cache, full DP)      4244.3 ms  dijkstra runs  1554  trips  97  dist   70198.5  on-time  62.5%
+│ x-large  + Dijkstra cache                  3435.5 ms  dijkstra runs   301  trips  97  dist   70198.5  on-time  62.5%
+│ x-large  + cache + DP window 60             732.7 ms  dijkstra runs   301  trips  98  dist   70993.5  on-time  68.3%
+
+  ✔ C:\ADA capstone\outputs\benchmarks.json
+  ✔ C:\ADA capstone\outputs\benchmarks.csv
+  ✔ PNG charts in C:\ADA capstone\outputs\charts

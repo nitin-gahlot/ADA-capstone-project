@@ -1,0 +1,273 @@
+﻿
+  ____                     _ ____  _ _       _
+ |  _ \ __ _ _ __ ___ ___ | |  _ \(_) | ___ | |_
+ | |_) / _` | '__/ __/ _ \| | |_) | | |/ _ \| __|
+ |  __/ (_| | | | (_|  __/| |  __/| | | (_) | |_
+ |_|   \__,_|_|  \___\___||_|_|   |_|_|\___/ \__|
+
+  Intelligent Courier Planning System   sort -> pack -> path -> route
+
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 1  ·  COURIER PROBLEM DESIGN AND PLANNING                           ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 1.1  Problem instance ───────────────────────────────────────────────────────
+│ Dataset                   medium
+│ Delivery points           40 customers + 1 hub
+│ Road graph                77 undirected weighted roads (adjacency list)
+│ Parcels                   150
+│ Fleet                     4 van(s) x 120 kg capacity
+│ Total parcel weight       1985 kg  -> at least 17 trips needed
+
+┌─ 1.2  Algorithm plan ─────────────────────────────────────────────────────────
+│ Step                   Algorithm                           Complexity    
+│ ─────────────────────  ──────────────────────────────────  ──────────────
+│ 1  Prioritise parcels  Merge sort (stable)                 O(n log n)    
+│ 2  Fill each van       0/1 Knapsack - Dynamic Programming  O(n * W)      
+│ 3  Road distances      Dijkstra (binary heap)              O((V+E) log V)
+│ 4  Visiting order      Nearest-Neighbour TSP + 2-opt       O(k^2)        
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 2  ·  PACKAGE PRIORITISATION AND BOX FILLING                        ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 2.1  Sorting - Merge Sort on (deadline, -priority, weight) ──────────────────
+│ Algorithm        Comparisons      Time  Stable on this data
+│ ───────────────  ───────────  ────────  ───────────────────
+│ merge  ◀ chosen          899  0.364 ms  yes                
+│ quick                   1274  0.418 ms  no                 
+│ heap                    1721  0.429 ms  no                 
+│ insertion               5802  0.936 ms  yes                
+│
+│  #  Parcel   Service   Deadline  Kg  Value  Destination    
+│ ──  ───────  ────────  ────────  ──  ─────  ───────────────
+│  1  PX-0012  EXPRESS      09:00  15     68  Tulsi Square   
+│  2  PX-0074  EXPRESS      09:00  16     68  Ashoka Heights 
+│  3  PX-0087  EXPRESS      09:00  20     68  Coral Colony   
+│  4  PX-0011  EXPRESS      09:00  21     68  Marigold Colony
+│  5  PX-0098  EXPRESS      09:30   3     68  Lavender Point 
+│  6  PX-0096  EXPRESS      09:30  14     68  Orchid Park    
+│  7  PX-0027  EXPRESS      10:00   6     67  Harbor Square  
+│  8  PX-0034  EXPRESS      10:00  25     67  Coral Gardens  
+│  9  PX-0037  PRIORITY     10:00  13     47  Coral Colony   
+│ 10  PX-0100  PRIORITY     10:00  17     47  Monsoon Park   
+│ 11  PX-0033  PRIORITY     10:00  24     47  Coral Towers   
+│ 12  PX-0101  PRIORITY     10:30  11     46  Jasmine Market 
+│ ... 138 more parcels in the dispatch queue
+
+┌─ 2.2  Box filling - 0/1 Knapsack DP for trip #1 (W = 120 kg) ─────────────────
+│ dp[i][c] = best value using the first i parcels with capacity c
+│ v = priority points + urgency bonus (+100 'at-risk' if due within 150 min of departure)
+│  i   parcel   w    v  c=0  c=12  c=24  c=36  c=48  c=60  c=72  c=84  c=96  c=108  c=120
+│ ──  ───────  ──  ───  ───  ────  ────  ────  ────  ────  ────  ────  ────  ─────  ─────
+│  0        -             0     0     0     0     0     0     0     0     0      0      0
+│  1  PX-0012  15  168    0     0   168   168   168   168   168   168   168    168    168
+│  2  PX-0074  16  168    0     0   168   336   336   336   336   336   336    336    336
+│  3  PX-0087  20  168    0     0   168   336   336   504   504   504   504    504    504
+│  4  PX-0011  21  168    0     0   168   336   336   504   672   672   672    672    672
+│  5  PX-0098   3  168    0   168   336   504   504   672   672   840   840    840    840
+│  6  PX-0096  14  168    0   168   336   504   672   672   840   840  1008   1008   1008
+│  7  PX-0027   6  167    0   335   503   504   672   839   840  1007  1175   1175   1175
+│  8  PX-0034  25  167    0   335   503   504   672   839   840  1007  1175   1175   1342
+│  9  PX-0037  13  147    0   335   503   650   672   839   986  1007  1175   1322   1342
+│ 10  PX-0100  17  147    0   335   503   650   672   839   986  1133  1175   1322   1342
+│ (first 10 of 150 rows shown; answer dp[150][120] = 1935)
+│
+│ DP optimum value          1935 pts  using 120/120 kg
+│ Greedy ratio approx.      1930 pts  using 119/120 kg  (99.7% of optimum)
+│ Van utilisation           ██████████████████████████████ 100.0%
+│ Selected parcel  Service   Kg  Value  Deadline  Destination     
+│ ───────────────  ────────  ──  ─────  ────────  ────────────────
+│ PX-0012          EXPRESS   15    168     09:00  Tulsi Square    
+│ PX-0098          EXPRESS    3    168     09:30  Lavender Point  
+│ PX-0096          EXPRESS   14    168     09:30  Orchid Park     
+│ PX-0027          EXPRESS    6    167     10:00  Harbor Square   
+│ PX-0037          PRIORITY  13    147     10:00  Coral Colony    
+│ PX-0101          PRIORITY  11    146     10:30  Jasmine Market  
+│ PX-0136          PRIORITY  14    146     10:30  Falcon Park     
+│ PX-0102          EXPRESS    3     64     11:30  Silver Plaza    
+│ PX-0080          EXPRESS    3     63     12:00  Saffron Enclave 
+│ PX-0002          EXPRESS    1     62     12:30  Marigold Plaza  
+│ PX-0092          EXPRESS    3     62     12:30  Ashoka Square   
+│ PX-0032          EXPRESS    4     62     12:30  Teak Court      
+│ PX-0111          EXPRESS    6     62     12:30  Orchid Market   
+│ PX-0079          EXPRESS    1     62     13:00  Maple Park      
+│ PX-0143          EXPRESS    5     62     13:00  Coral Colony    
+│ PX-0103          PRIORITY   1     42     13:00  Peacock Towers  
+│ PX-0045          STANDARD   3     27     13:00  Coral Gardens   
+│ PX-0132          STANDARD   1     26     13:30  Lavender Enclave
+│ PX-0020          STANDARD   2     26     13:30  Comet Park      
+│ PX-0114          STANDARD   1     25     14:00  Saffron Enclave 
+│ PX-0016          STANDARD   2     25     14:00  Orchid Park     
+│ PX-0069          PRIORITY   2     39     14:30  Maple Towers    
+│ PX-0128          PRIORITY   3     39     14:30  Orchid Market   
+│ PX-0009          STANDARD   1     23     15:30  Monsoon Park    
+│ PX-0041          PRIORITY   1     37     16:00  Coral Colony    
+│ PX-0022          STANDARD   1     17     18:30  Tulsi Square    
+
+┌─ 2.3  Packing plan - LIFO loading order for trip #1 ──────────────────────────
+│ Loaded first = delivered last (deepest in the van). Heavy at the bottom, fragile on top.
+│ (the delivery order used here comes from the route built in Phase 3)
+│ Load #  Parcel   Kg  Fragile  Destination     
+│ ──────  ───────  ──  ───────  ────────────────
+│      1  PX-0079   1           Maple Park      
+│      2  PX-0111   6           Orchid Market   
+│      3  PX-0128   3           Orchid Market   
+│      4  PX-0092   3           Ashoka Square   
+│      5  PX-0020   2    yes    Comet Park      
+│      6  PX-0080   3           Saffron Enclave 
+│      7  PX-0114   1           Saffron Enclave 
+│      8  PX-0132   1           Lavender Enclave
+│      9  PX-0032   4    yes    Teak Court      
+│     10  PX-0098   3           Lavender Point  
+│     11  PX-0069   2           Maple Towers    
+│     12  PX-0027   6           Harbor Square   
+│     13  PX-0016   2           Orchid Park     
+│     14  PX-0096  14    yes    Orchid Park     
+│     15  PX-0037  13           Coral Colony    
+│     16  PX-0143   5           Coral Colony    
+│     17  PX-0041   1           Coral Colony    
+│     18  PX-0009   1           Monsoon Park    
+│     19  PX-0045   3    yes    Coral Gardens   
+│     20  PX-0103   1           Peacock Towers  
+│     21  PX-0022   1           Tulsi Square    
+│     22  PX-0012  15    yes    Tulsi Square    
+│     23  PX-0101  11           Jasmine Market  
+│     24  PX-0002   1           Marigold Plaza  
+│     25  PX-0102   3           Silver Plaza    
+│     26  PX-0136  14           Falcon Park     
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 3  ·  ROUTE MAKER AND GRAPH PROCESSING                              ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 3.1  Dijkstra shortest paths from the HUB ───────────────────────────────────
+│ Graph                     |V| = 41, |E| = 77, connected = True
+│ Stop              Road dist  Straight  Hops  Shortest path (node ids)      
+│ ────────────────  ─────────  ────────  ────  ──────────────────────────────
+│ Falcon Park           18.58     15.43     1  0 → 25                        
+│ Silver Plaza          20.70     20.32     1  0 → 11                        
+│ Marigold Plaza        21.97     21.08     2  0 → 11 → 4                    
+│ Jasmine Market        30.65     26.71     2  0 → 25 → 29                   
+│ Tulsi Square          37.58     33.91     3  0 → 11 → 4 → 38               
+│ Peacock Towers        42.25     36.80     4  0 → 11 → 4 → 38 → 12          
+│ Coral Gardens         59.21     46.57     5  0 → 11 → 4 → 38 → 12 → 19     
+│ Monsoon Park          84.31     27.22     5  0 → 25 → 29 → 21 → 30 → 2     
+│ Coral Colony          91.76     29.10     6  0 → 25 → 29 → 21 → 30 → 2 → 13
+│ Orchid Park          102.18     46.34     5  0 → 16 → 27 → 24 → 3 → 10     
+│ Harbor Square        109.95     37.77     5  0 → 16 → 27 → 24 → 14 → 17    
+│ Maple Towers          87.80     30.66     4  0 → 16 → 27 → 24 → 14         
+│ Lavender Point        78.59     48.43     4  0 → 16 → 27 → 24 → 36         
+│ Teak Court            28.96     21.28     1  0 → 16                        
+│ Lavender Enclave      65.70     41.94     3  0 → 16 → 34 → 1               
+│ Saffron Enclave       60.31     37.91     3  0 → 35 → 33 → 18              
+│ Comet Park            46.02     24.49     3  0 → 35 → 33 → 37              
+│ Ashoka Square         32.09     22.29     2  0 → 35 → 33                   
+│ Orchid Market         68.79     46.82     3  0 → 35 → 33 → 5               
+│ Maple Park           113.96     54.56     6  0 → 35 → 33 → 5 → 39 → 28 → 15
+
+┌─ 3.2  Nearest-Neighbour TSP + 2-opt route ────────────────────────────────────
+│ Nearest neighbour         0 → 25 → 11 → 4 → 29 → 38 → 12 → 19 → 2 → 13 → 17 → 10 → 36 → 14 → 16 → 1 → 18 → 37 → 33 → 5 → 15 → 0   len = 572.13
+│ After 2-opt               0 → 25 → 11 → 4 → 29 → 38 → 12 → 19 → 2 → 13 → 10 → 17 → 14 → 36 → 16 → 1 → 18 → 37 → 33 → 5 → 15 → 0   len = 563.51
+
+┌─ 3.3  Trip #1 itinerary (departs 08:00) ──────────────────────────────────────
+│  #  Stop                 Leg  Cumulative    ETA  Parcel (deadline)  Status       
+│ ──  ────────────────  ──────  ──────────  ─────  ─────────────────  ─────────────
+│  1  Falcon Park        18.58       18.58  08:04  PX-0136 (10:30)    ✔ on time    
+│  2  Silver Plaza       10.58       29.16  08:10  PX-0102 (11:30)    ✔ on time    
+│  3  Marigold Plaza      1.27       30.43  08:14  PX-0002 (12:30)    ✔ on time    
+│  4  Jasmine Market     11.62       42.05  08:20  PX-0101 (10:30)    ✔ on time    
+│  5  Tulsi Square       12.68       54.73  08:27  PX-0012 (09:00)    ✔ on time    
+│                                                  PX-0022 (18:30)    ✔ on time    
+│  6  Peacock Towers      4.67       59.40  08:32  PX-0103 (13:00)    ✔ on time    
+│  7  Coral Gardens      16.96       76.36  08:39  PX-0045 (13:00)    ✔ on time    
+│  8  Monsoon Park       48.36      124.72  08:53  PX-0009 (15:30)    ✔ on time    
+│  9  Coral Colony        7.45      132.17  08:58  PX-0037 (10:00)    ✔ on time    
+│                                                  PX-0143 (13:00)    ✔ on time    
+│                                                  PX-0041 (16:00)    ✔ on time    
+│ 10  Orchid Park        45.74      177.91  09:12  PX-0096 (09:30)    ✔ on time    
+│                                                  PX-0016 (14:00)    ✔ on time    
+│ 11  Harbor Square      12.96      190.87  09:18  PX-0027 (10:00)    ✔ on time    
+│ 12  Maple Towers       22.15      213.02  09:27  PX-0069 (14:30)    ✔ on time    
+│ 13  Lavender Point     26.95      239.97  09:36  PX-0098 (09:30)    ✘ late       
+│ 14  Teak Court         49.63      289.60  09:50  PX-0032 (12:30)    ✔ on time    
+│ 15  Lavender Enclave   36.74      326.34  10:01  PX-0132 (13:30)    ✔ on time    
+│ 16  Saffron Enclave    11.69      338.03  10:08  PX-0080 (12:00)    ✔ on time    
+│                                                  PX-0114 (14:00)    ✔ on time    
+│ 17  Comet Park         15.72      353.75  10:15  PX-0020 (13:30)    ✔ on time    
+│ 18  Ashoka Square      13.93      367.68  10:22  PX-0092 (12:30)    ✔ on time    
+│ 19  Orchid Market      36.70      404.38  10:33  PX-0111 (12:30)    ✔ on time    
+│                                                  PX-0128 (14:30)    ✔ on time    
+│ 20  Maple Park         45.17      449.55  10:46  PX-0079 (13:00)    ✔ on time    
+│ 21  ParcelPilot HUB   113.96      563.51  11:13  -                  return to hub
+
+┌─ 3.4  Day plan - all trips (route sequence + route length) ───────────────────
+│ Trip  Van  Parcels    Load  Van utilisation      Stops   NN len  2-opt len  Window       On time
+│ ────  ───  ───────  ──────  ───────────────────  ─────  ───────  ─────────  ───────────  ───────
+│ #1    V1        26  120 kg  ████████████ 100.0%     20    572.1      563.5  08:00-11:13  25/26  
+│ #2    V2        12  120 kg  ████████████ 100.0%     11    558.4      537.5  08:00-10:32  11/12  
+│ #3    V3         9  120 kg  ████████████ 100.0%      9    421.8      413.1  08:00-09:59  9/9    
+│ #4    V4        11  120 kg  ████████████ 100.0%     10    568.5      568.5  08:00-10:34  11/11  
+│ #5    V3         9  120 kg  ████████████ 100.0%      7    496.6      496.6  10:14-12:21  7/9    
+│ #6    V2         7  118 kg  ████████████ 98.3%       7    317.6      317.6  10:47-12:18  5/7    
+│ #7    V4         6  120 kg  ████████████ 100.0%      5    296.7      296.7  10:49-12:08  6/6    
+│ #8    V1         7  118 kg  ████████████ 98.3%       6    412.1      412.1  11:28-13:14  4/7    
+│ #9    V4         8  117 kg  ████████████ 97.5%       8    503.2      495.1  12:23-14:34  8/8    
+│ #10   V2         7  120 kg  ████████████ 100.0%      7    440.1      440.1  12:33-14:29  5/7    
+│ #11   V3         7  120 kg  ████████████ 100.0%      7    468.7      468.7  12:36-14:38  6/7    
+│ #12   V1         7  119 kg  ████████████ 99.2%       7    495.3      442.6  13:29-15:26  7/7    
+│ #13   V2         9  117 kg  ████████████ 97.5%       8    499.1      499.1  14:44-16:56  7/9    
+│ #14   V4         6  120 kg  ████████████ 100.0%      5    352.8      352.8  14:49-16:20  2/6    
+│ #15   V3         6  114 kg  ███████████░ 95.0%       6    515.6      466.2  14:53-16:50  5/6    
+│ #16   V1         8  116 kg  ████████████ 96.7%       7    575.4      517.3  15:41-17:52  8/8    
+│ #17   V4         5   86 kg  █████████░░░ 71.7%       5    455.6      449.9  16:35-18:25  5/5    
+│
+│ Parcels delivered         150/150
+│ Delivered on time         131/150 (87.3%)
+│ Total route length        7737.3 units  (~773.7 km)
+│ 2-opt saving vs NN        2.67%
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 4  ·  PERFORMANCE TESTING AND OPTIMIZATION                          ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 4.1  Runtime of major steps ─────────────────────────────────────────────────
+│ Step                           Time                                   Share
+│ ─────────────────────  ────────────  ──────────────────────────────  ──────
+│ sorting                    0.371 ms  █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    1.9%
+│ graph_build                0.045 ms  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    0.2%
+│ knapsack_dp               14.543 ms  ██████████████████████████████   74.0%
+│ dijkstra                   3.604 ms  ███████░░░░░░░░░░░░░░░░░░░░░░░   18.3%
+│ tsp_nearest_neighbour      0.328 ms  █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    1.7%
+│ two_opt                    0.437 ms  █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    2.2%
+│ simulation                 0.313 ms  █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    1.6%
+│ comparisons(sort)=899, dp_cells=136730, dijkstra_runs=41, heap_pops=1920, 2opt_moves=19
+
+┌─ 4.2  Design check - effect of each optimisation on this dataset ─────────────
+│ Variant                                    Trips  Distance  On time  On-time %
+│ ─────────────────────────────────────────  ─────  ────────  ───────  ─────────
+│ ParcelPilot (DP + deadline-aware + 2-opt)     17    7737.3  131/150      87.3%
+│ without deadline-aware values                 17    7758.1  107/150      71.3%
+│ without 2-opt (NN only)                       17    8059.6  133/150      88.7%
+│ greedy packing instead of DP                  17    7823.6  128/150      85.3%
+│ Full scaling tests (small -> xx-large): python main.py benchmark
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PHASE 5  ·  FINAL REPORT AND DEMONSTRATION                                ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ 5.1  Result explanation ─────────────────────────────────────────────────────
+│ Parcels planned           150/150 in 17 trips with 4 van(s)
+│ On-time delivery          87.3%
+│ Average van fill          97.3%  (knapsack DP keeps vans nearly full)
+│ Route saving by 2-opt     2.67%  compared with nearest neighbour alone
+│ Documentation             README.md, docs/PHASE1_DESIGN.md, docs/FINAL_REPORT.md
+
+  ✔ plan saved      C:\ADA capstone\outputs\demo_medium_plan.json
+  ✔ dashboard saved C:\ADA capstone\outputs\demo_medium_dashboard.html

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParcelPilot Mission Control</title>
+<style>
+:root{
+  --bg:#f4f3ef; --surface:#fcfcfb; --surface-2:#efeee9; --border:#dedcd4;
+  --ink:#0b0b0b; --ink-2:#52514e; --ink-3:#8a887f; --grid:#e6e4dc;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
+  --seq-0:#eaf2fc; --seq-1:#b9d3f3; --seq-2:#7fb0ea; --seq-3:#3f86dc; --seq-4:#1d5fae; --seq-5:#123e74;
+  --good:#0a7d32; --bad:#c0262d; --accent:#2a78d6;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111110; --surface:#1a1a19; --surface-2:#232321; --border:#33332f;
+  --ink:#f0efec; --ink-2:#c3c2b7; --ink-3:#8f8d84; --grid:#2c2c29;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  --seq-0:#1c2633; --seq-1:#1f3a5c; --seq-2:#245089; --seq-3:#2f6dbd; --seq-4:#5c93db; --seq-5:#a3c4ef;
+  --good:#3fbf6a; --bad:#f06a6a; --accent:#3987e5; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111110; --surface:#1a1a19; --surface-2:#232321; --border:#33332f;
+  --ink:#f0efec; --ink-2:#c3c2b7; --ink-3:#8f8d84; --grid:#2c2c29;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  --seq-0:#1c2633; --seq-1:#1f3a5c; --seq-2:#245089; --seq-3:#2f6dbd; --seq-4:#5c93db; --seq-5:#a3c4ef;
+  --good:#3fbf6a; --bad:#f06a6a; --accent:#3987e5; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--accent);display:grid;place-items:center}
+h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.sub{color:var(--ink-2);font-size:13px}
+.pipeline{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--ink-2)}
+.pipeline span{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 10px}
+.pipeline b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--ink-2)} .kpi .v{font-size:26px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .h{font-size:12px;color:var(--ink-3)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px;min-width:0}
+.card h2{margin:0 0 2px;font-size:16px} .card .d{margin:0 0 14px;color:var(--ink-2);font-size:13px}
+.tag{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.grid2b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.grid2,.grid2b{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--border);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+svg.chart text{fill:var(--ink-2);font-size:11px}
+.map{width:100%;aspect-ratio:1/1;max-height:640px;display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--ink-2);font-weight:600;border-bottom:1px solid var(--border);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid);padding:6px 8px;vertical-align:top}
+td.n,th.n{text-align:right}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.ok{color:var(--good);font-weight:600} .late{color:var(--bad);font-weight:600}
+.itin{max-height:560px;overflow:auto}
+.van{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border);gap:2px}
+.van div{height:100%;display:grid;place-items:center;font-size:10px;color:#fff;min-width:2px;overflow:hidden;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2);margin:8px 0}
+.heat td{text-align:right;padding:4px 6px;font-size:12px;border:2px solid var(--surface);white-space:nowrap}
+.tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);display:none;z-index:9;max-width:280px}
+.tip b{display:block;margin-bottom:2px}
+.algo td:first-child{font-weight:600;white-space:nowrap}
+.phase-h{display:flex;align-items:center;gap:12px;margin:34px 0 14px;font-size:19px;letter-spacing:-.01em}
+.phase-h span{background:var(--accent);color:#fff;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+footer{color:var(--ink-3);font-size:12px;text-align:center;margin-top:24px}
+.themebtn{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer}
+</style></head>
+<body><div class="wrap">
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div>
+    <div><h1>ParcelPilot · Mission Control</h1><div class="sub" id="subtitle"></div></div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div class="pipeline"><span><b>1</b> Merge sort</span><span><b>2</b> 0/1 Knapsack DP</span><span><b>3</b> Dijkstra</span><span><b>4</b> NN-TSP + 2-opt</span></div>
+    <button class="themebtn" id="theme">Toggle theme</button>
+  </div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<!-- ============================ PHASE 1 ============================ -->
+<h2 class="phase-h"><span>Phase 1</span>Courier Problem Design and Planning</h2>
+<div class="card"><span class="tag">Phase 1 · Design</span><h2>Algorithms used</h2>
+  <div class="scroll"><table class="algo">
+  <tr><th>Step</th><th>Algorithm</th><th>Complexity</th><th>Why it fits</th></tr>
+  <tr><td>1 · Prioritise</td><td>Merge sort on (deadline, −priority, weight)</td><td>O(n log n), stable</td><td>Guaranteed n log n and stable, so ties keep booking order</td></tr>
+  <tr><td>2 · Pack</td><td>0/1 knapsack dynamic programming</td><td>O(n·W)</td><td>Exact best value for integer kg capacity; greedy can be up to 50% worse</td></tr>
+  <tr><td>3 · Paths</td><td>Dijkstra with a binary heap, from each stop</td><td>O(k·(V+E) log V)</td><td>Non-negative road lengths; sparse graph, k ≪ V</td></tr>
+  <tr><td>4 · Route</td><td>Nearest-neighbour TSP, then 2-opt</td><td>O(k²) per pass</td><td>TSP is NP-hard; NN is fast and 2-opt removes crossings</td></tr>
+  <tr><td>Verify</td><td>Brute force, Floyd–Warshall, Held–Karp</td><td>exponential / O(V³)</td><td>Reference answers used only in tests</td></tr>
+  </table></div>
+</div>
+
+<!-- ============================ PHASE 2 ============================ -->
+<h2 class="phase-h"><span>Phase 2</span>Package Prioritisation and Box Filling</h2>
+<div class="card"><span class="tag">Phase 2.1 · Sorting</span><h2>Dispatch queue (merge sort)</h2>
+  <p class="d">The first parcels after sorting by earliest deadline, then higher priority, then lighter weight.</p>
+  <div class="scroll"><table id="queue"></table></div>
+</div>
+<div class="card"><span class="tag">Phase 2.2 · DP evidence</span><h2>Knapsack DP table (trip 1, first rows)</h2>
+  <p class="d">dp[i][c] = best value using the first i parcels with capacity c. Darker = more value.</p>
+  <div class="scroll"><table class="heat" id="heat"></table></div>
+</div>
+<div class="card"><span class="tag">Phase 2.3 · Packing plan</span><h2 id="packTitle">Van load</h2>
+  <p class="d">Parcels chosen by the knapsack DP, drawn as one bar where each block's width is its weight. Order is the LIFO loading order: left is loaded first (deepest) and is delivered last. Follows the trip selected in Phase 3.</p>
+  <div class="legend" id="prioLegend"></div>
+  <div class="van" id="van"></div>
+  <div class="legend" id="vanCap"></div>
+</div>
+
+<!-- ============================ PHASE 3 ============================ -->
+<h2 class="phase-h"><span>Phase 3</span>Route Maker and Graph Processing</h2>
+<div class="grid2">
+  <div class="card"><span class="tag">Phase 3.1 · Graph + route</span><h2>City map and delivery route</h2>
+    <p class="d">Grey lines are roads. The highlighted line follows the real Dijkstra road path between stops; numbers show the visiting order.</p>
+    <div class="chips" id="tripChips"></div>
+    <svg class="map" id="map" role="img" aria-label="Road network with the selected delivery route"></svg>
+  </div>
+  <div class="card"><span class="tag">Phase 3.2 · Itinerary</span><h2 id="itinTitle">Trip itinerary</h2>
+    <p class="d" id="itinSub"></p>
+    <div class="itin"><table id="itin"></table></div>
+  </div>
+</div>
+<div class="card"><span class="tag">Phase 3.3 · All trips</span><h2>Day plan</h2>
+  <p class="d">Each trip: parcels chosen by DP, route length after nearest neighbour and after 2-opt.</p>
+  <div class="scroll"><table id="trips"></table></div>
+</div>
+
+<!-- ============================ PHASE 4 ============================ -->
+<h2 class="phase-h"><span>Phase 4</span>Performance Testing and Optimization</h2>
+<div class="card"><span class="tag">Phase 4.1 · This run</span><h2>Runtime of major steps</h2>
+  <p class="d">Wall-clock time per pipeline step for this plan (all trips).</p>
+  <div id="steps"></div>
+</div>
+<div id="benchWrap"></div>
+
+<!-- ============================ PHASE 5 ============================ -->
+<h2 class="phase-h"><span>Phase 5</span>Final Report and Demonstration</h2>
+<div class="card"><span class="tag">Phase 5 · Result</span><h2>Result explanation</h2>
+  <div id="explain" style="color:var(--ink-2)"></div>
+</div>
+<footer>Generated by ParcelPilot · ADA Capstone · open offline, no external libraries</footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = {"dataset":"small","capacity":60,"vans":2,"locations":[{"node_id":0,"name":"ParcelPilot HUB","x":50.0,"y":50.0,"is_depot":true},{"node_id":1,"name":"Lavender Enclave","x":86.3,"y":29.0,"is_depot":false},{"node_id":2,"name":"Monsoon Park","x":33.7,"y":71.8,"is_depot":false},{"node_id":3,"name":"Orchid Point","x":75.8,"y":89.9,"is_depot":false},{"node_id":4,"name":"Marigold Plaza","x":30.5,"y":42.0,"is_depot":false},{"node_id":5,"name":"Orchid Market","x":58.2,"y":3.9,"is_depot":false},{"node_id":6,"name":"Maple Heights","x":93.9,"y":21.0,"is_depot":false},{"node_id":7,"name":"Teak Towers","x":7.4,"y":97.7,"is_depot":false},{"node_id":8,"name":"Jasmine Court","x":17.6,"y":13.8,"is_depot":false},{"node_id":9,"name":"Neem Residency","x":5.6,"y":52.2,"is_depot":false},{"node_id":10,"name":"Orchid Park","x":59.3,"y":95.4,"is_depot":false},{"node_id":11,"name":"Silver Plaza","x":31.0,"y":42.8,"is_depot":false},{"node_id":12,"name":"Peacock Towers","x":14.1,"y":41.9,"is_depot":false},{"node_id":13,"name":"Coral Colony","x":38.2,"y":76.6,"is_depot":false},{"node_id":14,"name":"Maple Towers","x":65.6,"y":76.4,"is_depot":false},{"node_id":15,"name":"Maple Park","x":19.6,"y":4.7,"is_depot":false}],"roads":[[0,1,46.72],[0,2,34.77],[0,4,26.78],[0,6,75.4],[0,11,27.61],[1,5,52.5],[1,6,15.94],[2,7,52.12],[2,11,37.01],[2,13,6.63],[3,10,25.73],[3,13,42.65],[3,14,20.46],[4,8,31.88],[4,9,35.36],[4,11,1.24],[4,12,17.13],[5,6,40.34],[5,15,42.07],[7,9,53.29],[7,13,52.64],[8,12,38.84],[8,15,11.74],[9,11,30.37],[9,12,18.97],[10,13,31.4],[10,14,20.6],[11,12,21.23],[12,15,51.62],[13,14,29.47]],"timings":{"sorting":0.00012939999942318536,"graph_build":5.430000237538479e-05,"knapsack_dp":0.001268800002435455,"dijkstra":0.0005670999962603673,"tsp_nearest_neighbour":9.960000534192659e-05,"two_opt":9.589999899617396e-05,"simulation":0.00012409999544615857},"undelivered":[],"sorted_queue":["PX-0011","PX-0006","PX-0009","PX-0026","PX-0007","PX-0012","PX-0015","PX-0001","PX-0018","PX-0023","PX-0010","PX-0008","PX-0025","PX-0022","PX-0020","PX-0014","PX-0003","PX-0013","PX-0017","PX-0019","PX-0024","PX-0029","PX-0016","PX-0002","PX-0004","PX-0028","PX-0027","PX-0030","PX-0005","PX-0021"],"trips":[{"trip":1,"van":1,"start":0.0,"end":96.1,"nn_length":389.25,"route_length":360.48,"dp_value":636,"dp_weight":60,"stop_order":[0,6,5,15,8,4,7,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,380,380,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,548,548,548,548,548],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,380,380,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,548,548,548,548,548],[0,0,0,0,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,336,380,380,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,504,548,548,548,548,548],[0,0,0,0,168,168,168,168,168,168,168,210,210,210,210,210,210,210,210,210,336,336,336,336,336,336,336,378,378,378,378,378,378,378,378,378,378,380,380,504,504,504,504,504,504,504,546,546,546,546,546,546,546,546,546,546,548,548,548,548,548],[0,0,0,0,168,168,168,168,168,168,168,210,210,210,210,210,210,210,210,210,336,336,336,336,336,336,336,378,378,378,378,378,378,378,378,378,378,380,380,504,504,504,504,504,504,504,546,546,546,546,546,546,546,546,546,546,548,548,548,548,548],[0,0,0,0,168,168,168,168,168,168,168,210,210,210,210,210,210,210,210,210,336,336,336,336,336,336,336,378,378,378,378,378,378,378,378,378,405,405,405,504,504,504,504,504,504,504,546,546,546,546,546,546,546,546,546,573,573,573,573,573,573],[0,0,0,0,168,168,168,168,168,168,168,210,210,210,210,210,210,210,237,237,336,336,336,336,336,336,336,378,378,378,378,378,378,378,405,405,405,405,405,504,504,504,504,504,504,504,546,546,546,546,546,546,546,573,573,573,573,573,573,573,573],[0,0,0,0,168,168,168,168,168,168,168,210,210,210,210,210,210,210,237,237,336,336,336,336,336,336,336,378,378,378,378,378,378,378,405,405,405,405,405,504,504,504,504,504,504,504,546,546,546,546,546,546,546,573,573,573,573,573,573,573,599]],"load_order":[{"parcel_id":"PX-0009","destination":7,"weight":19,"priority":"EXPRESS","deadline":90,"fragile":false,"value":68},{"parcel_id":"PX-0006","destination":7,"weight":16,"priority":"EXPRESS","deadline":90,"fragile":false,"value":68},{"parcel_id":"PX-0010","destination":4,"weight":7,"priority":"STANDARD","deadline":300,"fragile":false,"value":27},{"parcel_id":"PX-0003","destination":8,"weight":2,"priority":"STANDARD","deadline":390,"fragile":false,"value":24},{"parcel_id":"PX-0001","destination":15,"weight":7,"priority":"PRIORITY","deadline":270,"fragile":false,"value":42},{"parcel_id":"PX-0020","destination":5,"weight":5,"priority":"PRIORITY","deadline":390,"fragile":false,"value":39},{"parcel_id":"PX-0011","destination":6,"weight":4,"priority":"EXPRESS","deadline":60,"fragile":true,"value":68}],"stops":[{"node":6,"name":"Maple Heights","arrival":12.5,"leg":62.66,"path":[0,1,6],"parcels":[{"parcel_id":"PX-0011","destination":6,"weight":4,"priority":"EXPRESS","deadline":60,"fragile":true,"value":68,"late":false}]},{"node":5,"name":"Orchid Market","arrival":24.6,"leg":40.34,"path":[6,5],"parcels":[{"parcel_id":"PX-0020","destination":5,"weight":5,"priority":"PRIORITY","deadline":390,"fragile":false,"value":39,"late":false}]},{"node":15,"name":"Maple Park","arrival":37.0,"leg":42.07,"path":[5,15],"parcels":[{"parcel_id":"PX-0001","destination":15,"weight":7,"priority":"PRIORITY","deadline":270,"fragile":false,"value":42,"late":false}]},{"node":8,"name":"Jasmine Court","arrival":43.4,"leg":11.74,"path":[15,8],"parcels":[{"parcel_id":"PX-0003","destination":8,"weight":2,"priority":"STANDARD","deadline":390,"fragile":false,"value":24,"late":false}]},{"node":4,"name":"Marigold Plaza","arrival":53.7,"leg":31.88,"path":[8,4],"parcels":[{"parcel_id":"PX-0010","destination":4,"weight":7,"priority":"STANDARD","deadline":300,"fragile":false,"value":27,"late":false}]},{"node":7,"name":"Teak Towers","arrival":74.7,"leg":84.9,"path":[4,11,9,7],"parcels":[{"parcel_id":"PX-0006","destination":7,"weight":16,"priority":"EXPRESS","deadline":90,"fragile":false,"value":68,"late":false},{"parcel_id":"PX-0009","destination":7,"weight":19,"priority":"EXPRESS","deadline":90,"fragile":false,"value":68,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":96.1,"leg":86.89,"path":[7,2,0],"parcels":[]}]},{"trip":2,"van":2,"start":0.0,"end":83.6,"nn_length":377.67,"route_length":337.77,"dp_value":277,"dp_weight":60,"stop_order":[0,6,5,11,10,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,44,44,44,44,44,44,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,44,44,44,44,44,44,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,44,44,44,44,44,44,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,44,44,44,44,44,44,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,166,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210],[0,0,0,0,0,0,0,0,0,27,27,27,27,27,27,27,27,44,44,44,44,44,44,44,166,166,166,166,166,166,166,166,166,193,193,193,193,193,193,193,193,210,210,210,210,210,210,210,210,210,237,237,237,237,237,237,237,237,237,237,237],[0,0,0,0,0,0,0,26,26,27,27,27,27,27,27,27,53,53,53,53,53,53,53,53,166,166,166,166,166,166,166,192,192,193,193,193,193,193,193,193,219,219,219,219,219,219,219,219,236,236,237,237,237,237,237,237,237,263,263,263,263],[0,0,0,0,0,0,0,26,26,27,27,27,27,27,27,27,53,53,53,53,53,53,53,53,166,166,166,166,166,166,166,192,192,193,193,193,193,193,193,193,219,219,219,219,219,219,219,219,236,236,237,237,237,237,237,237,245,263,263,263,263],[0,0,0,0,0,0,0,26,26,27,40,40,40,40,40,40,53,66,66,67,67,67,67,67,166,166,166,166,166,166,166,192,192,193,206,206,206,206,206,206,219,232,232,233,233,233,233,233,236,236,259,259,259,259,259,259,259,263,276,276,277],[0,0,0,0,0,0,0,26,26,27,40,40,40,40,40,40,53,66,66,67,67,67,67,67,166,166,166,166,166,166,166,192,192,193,206,206,206,206,206,206,219,232,232,233,233,233,233,233,236,236,259,259,259,259,259,259,259,263,276,276,277],[0,0,0,0,0,0,0,26,26,27,40,40,40,40,40,40,53,66,66,67,67,67,67,67,166,166,166,166,166,166,166,192,192,193,206,206,206,206,206,206,219,232,232,233,233,233,233,233,236,236,259,259,259,259,259,259,259,263,276,276,277],[0,0,0,0,0,0,0,26,26,27,40,40,40,40,40,40,53,66,66,67,67,67,67,67,166,166,166,166,166,166,166,192,192,193,206,206,206,206,206,206,219,232,232,233,233,233,233,233,236,236,259,259,259,259,259,259,259,263,276,276,277]],"load_order":[{"parcel_id":"PX-0022","destination":10,"weight":10,"priority":"PRIORITY","deadline":360,"fragile":false,"value":40},{"parcel_id":"PX-0007","destination":11,"weight":17,"priority":"PRIORITY","deadline":210,"fragile":false,"value":44},{"parcel_id":"PX-0023","destination":5,"weight":9,"priority":"STANDARD","deadline":270,"fragile":false,"value":27},{"parcel_id":"PX-0026","destination":6,"weight":24,"priority":"EXPRESS","deadline":150,"fragile":false,"value":66}],"stops":[{"node":6,"name":"Maple Heights","arrival":12.5,"leg":62.66,"path":[0,1,6],"parcels":[{"parcel_id":"PX-0026","destination":6,"weight":24,"priority":"EXPRESS","deadline":150,"fragile":false,"value":66,"late":false}]},{"node":5,"name":"Orchid Market","arrival":24.6,"leg":40.34,"path":[6,5],"parcels":[{"parcel_id":"PX-0023","destination":5,"weight":9,"priority":"STANDARD","deadline":270,"fragile":false,"value":27,"late":false}]},{"node":11,"name":"Silver Plaza","arrival":46.0,"leg":86.93,"path":[5,15,8,4,11],"parcels":[{"parcel_id":"PX-0007","destination":11,"weight":17,"priority":"PRIORITY","deadline":210,"fragile":false,"value":44,"late":false}]},{"node":10,"name":"Orchid Park","arrival":65.0,"leg":75.04,"path":[11,2,13,10],"parcels":[{"parcel_id":"PX-0022","destination":10,"weight":10,"priority":"PRIORITY","deadline":360,"fragile":false,"value":40,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":83.6,"leg":72.8,"path":[10,13,2,0],"parcels":[]}]},{"trip":3,"van":2,"start":98.6,"end":126.0,"nn_length":117.32,"route_length":117.32,"dp_value":309,"dp_weight":55,"stop_order":[0,8,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,271,271,271,271,271,271,271,271,271,271,271,271,271,271,271,271,271],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,143,271,271,271,271,271,271,271,271,271,271,271,271,271,271,271,271,271],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,143,143,143,143,143,143,143,169,169,169,169,169,169,169,169,169,169,169,169,169,169,169,271,271,271,271,271,271,271,297,297,297,297,297,297,297,297,297,297],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,143,143,143,143,143,143,143,169,169,169,169,169,169,169,169,169,169,169,169,169,169,169,271,271,271,271,271,271,271,297,297,297,297,297,297,297,297,297,297],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,39,143,143,143,143,143,143,143,169,169,169,169,169,169,169,169,169,169,169,169,169,169,182,271,271,271,271,271,271,271,297,297,297,297,297,297,297,297,297,297],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,39,143,143,143,143,143,143,143,169,169,169,169,169,169,169,169,169,169,169,169,169,169,182,271,271,271,271,271,271,271,297,297,297,297,297,297,297,297,297,297],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,39,143,143,143,143,143,143,143,169,169,169,169,169,169,169,169,169,169,169,169,169,169,182,271,271,271,271,271,271,271,297,297,297,297,297,297,297,297,297,297],[0,0,0,0,0,0,0,26,26,26,26,38,38,38,38,38,38,38,64,64,64,64,143,143,143,143,143,143,143,169,169,169,169,181,181,181,181,181,181,181,207,207,207,207,271,271,271,271,271,271,271,297,297,297,297,309,309,309,309,309,309],[0,0,0,0,0,0,0,26,26,26,26,38,38,38,38,38,38,38,64,64,64,64,143,143,143,143,143,143,143,169,169,169,169,181,181,181,181,181,181,181,207,207,207,207,271,271,271,271,271,271,271,297,297,297,297,309,309,309,309,309,309],[0,0,0,0,0,0,0,26,26,26,26,38,38,38,38,38,38,38,64,64,64,64,143,143,143,143,143,143,143,169,169,169,169,181,181,181,181,181,181,181,207,207,207,207,271,271,271,271,271,271,271,297,297,297,297,309,309,309,309,309,309],[0,0,0,0,0,0,0,26,26,26,26,38,38,38,38,38,38,38,64,64,64,64,143,143,143,143,143,143,143,169,169,169,169,181,181,181,181,181,181,181,207,207,207,207,271,271,271,271,271,271,271,297,297,297,297,309,309,309,309,309,309]],"load_order":[{"parcel_id":"PX-0012","destination":8,"weight":22,"priority":"PRIORITY","deadline":240,"fragile":false,"value":43},{"parcel_id":"PX-0015","destination":8,"weight":22,"priority":"STANDARD","deadline":240,"fragile":false,"value":28},{"parcel_id":"PX-0019","destination":8,"weight":11,"priority":"PRIORITY","deadline":420,"fragile":false,"value":38}],"stops":[{"node":8,"name":"Jasmine Court","arrival":110.3,"leg":58.66,"path":[0,4,8],"parcels":[{"parcel_id":"PX-0012","destination":8,"weight":22,"priority":"PRIORITY","deadline":240,"fragile":false,"value":43,"late":false},{"parcel_id":"PX-0015","destination":8,"weight":22,"priority":"STANDARD","deadline":240,"fragile":false,"value":28,"late":false},{"parcel_id":"PX-0019","destination":8,"weight":11,"priority":"PRIORITY","deadline":420,"fragile":false,"value":38,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":126.0,"leg":58.66,"path":[8,4,0],"parcels":[]}]},{"trip":4,"van":1,"start":111.1,"end":198.4,"nn_length":375.81,"route_length":356.7,"dp_value":120,"dp_weight":58,"stop_order":[0,7,11,4,5,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,42,42,42,42,42,42,42,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,52,52,52,52,52,52,52,52,52,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,94,94,94,94,94,94,94,94,94,94,94,94,94],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,39,39,52,52,52,52,52,65,65,65,65,68,68,68,68,68,68,68,68,68,68,68,68,91,91,91,91,94,94,94,94,94,107,107,107,107,107,107,107,107],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,39,39,52,52,52,52,52,65,65,65,65,68,68,68,68,68,68,68,76,76,76,76,76,91,91,91,91,94,94,94,94,94,107,107,107,107,107,107,107,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,39,39,52,52,52,52,52,65,65,65,65,68,68,68,68,68,68,68,76,76,76,76,76,91,91,91,91,94,94,94,94,94,107,107,107,107,107,107,107,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,38,38,38,39,39,52,52,64,64,64,65,65,65,65,68,68,68,68,68,68,68,77,77,90,90,90,91,91,103,103,103,103,106,106,106,107,107,107,107,114,114,114,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,38,38,38,39,39,52,52,64,64,64,65,65,65,65,68,68,68,68,68,68,68,77,77,90,90,90,91,91,103,103,103,103,106,106,106,107,107,107,107,114,114,114,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,38,38,38,39,39,52,52,64,64,64,65,65,65,65,68,68,68,68,68,68,68,77,77,90,90,90,91,91,103,103,103,103,106,106,106,107,107,107,107,114,114,114,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,38,38,38,39,39,52,52,64,64,64,65,65,65,65,68,68,68,68,68,68,68,77,77,90,90,90,91,91,103,103,103,103,106,106,106,107,107,107,107,114,114,114,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,38,38,38,39,39,52,52,64,64,64,65,65,65,65,68,68,68,68,68,68,68,77,77,90,90,90,91,91,103,103,103,103,106,106,106,107,107,107,107,114,114,114,115],[0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,38,43,43,43,43,52,52,64,64,64,65,65,65,65,68,68,68,69,69,81,81,81,82,90,90,90,91,91,103,103,103,103,106,106,106,107,107,107,108,114,120,120,120]],"load_order":[{"parcel_id":"PX-0024","destination":5,"weight":18,"priority":"PRIORITY","deadline":420,"fragile":false,"value":38},{"parcel_id":"PX-0028","destination":4,"weight":12,"priority":"STANDARD","deadline":630,"fragile":false,"value":17},{"parcel_id":"PX-0008","destination":11,"weight":7,"priority":"STANDARD","deadline":330,"fragile":false,"value":26},{"parcel_id":"PX-0014","destination":7,"weight":21,"priority":"PRIORITY","deadline":390,"fragile":false,"value":39}],"stops":[{"node":7,"name":"Teak Towers","arrival":128.5,"leg":86.89,"path":[0,2,7],"parcels":[{"parcel_id":"PX-0014","destination":7,"weight":21,"priority":"PRIORITY","deadline":390,"fragile":false,"value":39,"late":false}]},{"node":11,"name":"Silver Plaza","arrival":149.2,"leg":83.66,"path":[7,9,11],"parcels":[{"parcel_id":"PX-0008","destination":11,"weight":7,"priority":"STANDARD","deadline":330,"fragile":false,"value":26,"late":false}]},{"node":4,"name":"Marigold Plaza","arrival":153.5,"leg":1.24,"path":[11,4],"parcels":[{"parcel_id":"PX-0028","destination":4,"weight":12,"priority":"STANDARD","deadline":630,"fragile":false,"value":17,"late":false}]},{"node":5,"name":"Orchid Market","arrival":174.6,"leg":85.69,"path":[4,8,15,5],"parcels":[{"parcel_id":"PX-0024","destination":5,"weight":18,"priority":"PRIORITY","deadline":420,"fragile":false,"value":38,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":198.4,"leg":99.22,"path":[5,1,0],"parcels":[]}]},{"trip":5,"van":2,"start":141.0,"end":223.2,"nn_length":364.27,"route_length":351.02,"dp_value":192,"dp_weight":57,"stop_order":[0,5,8,7,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,168,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,180,180,180,180,180,180,180,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,180,180,180,180,180,180,180,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,180,180,180,180,180,180,180,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,180,180,180,180,180,180,180,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,168,168,168,168,168,168,168,168,168,180,180,180,180,180,180,180,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,157,157,157,157,157,168,168,168,168,168,168,168,168,168,180,180,183,183,183,183,183,192,192,192,192],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,26,26,26,26,26,26,26,26,26,142,142,142,142,142,142,142,142,142,142,142,157,157,157,157,157,168,168,168,168,168,168,168,168,168,180,180,183,183,183,183,183,192,192,192,192]],"load_order":[{"parcel_id":"PX-0013","destination":7,"weight":16,"priority":"STANDARD","deadline":390,"fragile":false,"value":24},{"parcel_id":"PX-0018","destination":8,"weight":25,"priority":"PRIORITY","deadline":270,"fragile":true,"value":42},{"parcel_id":"PX-0025","destination":5,"weight":16,"priority":"STANDARD","deadline":330,"fragile":false,"value":26}],"stops":[{"node":5,"name":"Orchid Market","arrival":160.9,"leg":99.22,"path":[0,1,5],"parcels":[{"parcel_id":"PX-0025","destination":5,"weight":16,"priority":"STANDARD","deadline":330,"fragile":false,"value":26,"late":false}]},{"node":8,"name":"Jasmine Court","arrival":175.6,"leg":53.81,"path":[5,15,8],"parcels":[{"parcel_id":"PX-0018","destination":8,"weight":25,"priority":"PRIORITY","deadline":270,"fragile":true,"value":42,"late":false}]},{"node":7,"name":"Teak Towers","arrival":201.8,"leg":111.1,"path":[8,12,9,7],"parcels":[{"parcel_id":"PX-0013","destination":7,"weight":16,"priority":"STANDARD","deadline":390,"fragile":false,"value":24,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":223.2,"leg":86.89,"path":[7,2,0],"parcels":[]}]},{"trip":6,"van":1,"start":213.4,"end":268.5,"nn_length":215.47,"route_length":215.47,"dp_value":85,"dp_weight":60,"stop_order":[0,4,5,6,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,24,24,24,24,24,24,24,38,38,38,38,38,38,38,38,38,38,47,47,47,47,47,47,47,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,85],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,24,24,24,24,24,24,24,38,38,38,38,38,38,38,38,38,38,47,47,47,47,47,47,47,62,62,62,62,62,62,62,62,62,62,62,62,62,62,62,69,69,69,85],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,24,24,24,24,24,24,24,38,38,38,38,38,38,38,38,38,38,47,47,47,47,47,47,47,62,62,62,62,62,62,62,62,62,62,62,66,66,66,66,69,69,69,85],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,24,24,24,24,24,24,24,38,38,38,38,38,38,38,38,38,38,47,47,47,47,47,47,47,62,62,62,62,62,62,62,62,62,62,62,66,66,66,66,69,69,69,85],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,24,24,24,24,24,24,24,24,38,38,38,38,38,38,38,38,41,41,47,47,47,47,47,47,55,62,62,62,62,62,62,62,62,62,64,64,66,66,66,66,69,79,79,85],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,17,24,24,24,24,24,24,24,24,38,38,38,39,39,39,39,39,41,41,47,53,53,53,53,53,55,62,62,62,62,62,62,62,62,62,64,70,77,77,77,77,77,79,79,85],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,17,24,24,24,24,24,24,24,24,38,38,38,39,39,39,39,39,41,41,47,53,53,53,53,53,55,62,62,62,62,62,62,62,62,62,64,70,77,77,77,77,77,79,79,85]],"load_order":[{"parcel_id":"PX-0016","destination":6,"weight":25,"priority":"PRIORITY","deadline":450,"fragile":true,"value":38},{"parcel_id":"PX-0029","destination":5,"weight":18,"priority":"STANDARD","deadline":420,"fragile":false,"value":23},{"parcel_id":"PX-0017","destination":4,"weight":17,"priority":"STANDARD","deadline":390,"fragile":true,"value":24}],"stops":[{"node":4,"name":"Marigold Plaza","arrival":218.8,"leg":26.78,"path":[0,4],"parcels":[{"parcel_id":"PX-0017","destination":4,"weight":17,"priority":"STANDARD","deadline":390,"fragile":true,"value":24,"late":false}]},{"node":5,"name":"Orchid Market","arrival":239.9,"leg":85.69,"path":[4,8,15,5],"parcels":[{"parcel_id":"PX-0029","destination":5,"weight":18,"priority":"STANDARD","deadline":420,"fragile":false,"value":23,"late":false}]},{"node":6,"name":"Maple Heights","arrival":252.0,"leg":40.34,"path":[5,6],"parcels":[{"parcel_id":"PX-0016","destination":6,"weight":25,"priority":"PRIORITY","deadline":450,"fragile":true,"value":38,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":268.5,"leg":62.66,"path":[6,1,0],"parcels":[]}]},{"trip":7,"van":2,"start":238.2,"end":304.9,"nn_length":273.51,"route_length":273.51,"dp_value":58,"dp_weight":56,"stop_order":[0,14,3,7,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,19,19,19,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,19,19,19,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,17,19,19,19,19,22,22,22,22,22,22,22,22,22,22,22,22,36,36,36,36,39,39,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,41,58,58,58,58,58],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,17,17,19,19,19,19,22,22,22,22,22,32,32,34,34,34,34,37,37,37,37,37,39,39,41,41,41,41,41,51,51,51,51,54,54,56,56,56,56,56,58,58,58,58,58],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,17,17,19,19,19,19,22,22,22,22,22,32,32,34,34,34,34,37,37,37,37,37,39,39,41,41,41,41,41,51,51,51,51,54,54,56,56,56,56,56,58,58,58,58,58]],"load_order":[{"parcel_id":"PX-0002","destination":7,"weight":22,"priority":"STANDARD","deadline":480,"fragile":true,"value":22},{"parcel_id":"PX-0030","destination":3,"weight":16,"priority":"STANDARD","deadline":660,"fragile":false,"value":17},{"parcel_id":"PX-0004","destination":14,"weight":18,"priority":"STANDARD","deadline":570,"fragile":false,"value":19}],"stops":[{"node":14,"name":"Maple Towers","arrival":252.4,"leg":70.87,"path":[0,2,13,14],"parcels":[{"parcel_id":"PX-0004","destination":14,"weight":18,"priority":"STANDARD","deadline":570,"fragile":false,"value":19,"late":false}]},{"node":3,"name":"Orchid Point","arrival":260.5,"leg":20.46,"path":[14,3],"parcels":[{"parcel_id":"PX-0030","destination":3,"weight":16,"priority":"STANDARD","deadline":660,"fragile":false,"value":17,"late":false}]},{"node":7,"name":"Teak Towers","arrival":283.5,"leg":95.29,"path":[3,13,7],"parcels":[{"parcel_id":"PX-0002","destination":7,"weight":22,"priority":"STANDARD","deadline":480,"fragile":true,"value":22,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":304.9,"leg":86.89,"path":[7,2,0],"parcels":[]}]},{"trip":8,"van":1,"start":283.5,"end":342.7,"nn_length":235.76,"route_length":235.76,"dp_value":47,"dp_weight":53,"stop_order":[0,13,14,8,0],"dp_table_preview":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,15,15,15,15,15,15,15,15,17,17,17,17,17,17,17,17,17,17,17,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32],[0,0,0,0,0,0,0,0,0,0,0,15,15,15,15,15,15,15,15,15,15,15,15,15,17,17,17,17,17,30,30,30,30,30,30,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,47,47,47,47,47,47,47,47]],"load_order":[{"parcel_id":"PX-0005","destination":8,"weight":11,"priority":"STANDARD","deadline":720,"fragile":true,"value":15},{"parcel_id":"PX-0027","destination":14,"weight":24,"priority":"STANDARD","deadline":630,"fragile":false,"value":17},{"parcel_id":"PX-0021","destination":13,"weight":18,"priority":"STANDARD","deadline":720,"fragile":false,"value":15}],"stops":[{"node":13,"name":"Coral Colony","arrival":291.8,"leg":41.4,"path":[0,2,13],"parcels":[{"parcel_id":"PX-0021","destination":13,"weight":18,"priority":"STANDARD","deadline":720,"fragile":false,"value":15,"late":false}]},{"node":14,"name":"Maple Towers","arrival":301.7,"leg":29.47,"path":[13,14],"parcels":[{"parcel_id":"PX-0027","destination":14,"weight":24,"priority":"STANDARD","deadline":630,"fragile":false,"value":17,"late":false}]},{"node":8,"name":"Jasmine Court","arrival":326.9,"leg":106.23,"path":[14,13,2,11,4,8],"parcels":[{"parcel_id":"PX-0005","destination":8,"weight":11,"priority":"STANDARD","deadline":720,"fragile":true,"value":15,"late":false}]},{"node":0,"name":"ParcelPilot HUB","arrival":342.7,"leg":58.66,"path":[8,4,0],"parcels":[]}]}]};
+const BENCH = {"sorting":[{"n":100,"merge":0.00020679999943240546,"merge_cmp":544,"quick":0.00022990000070421956,"quick_cmp":656,"heap":0.0002677000011317432,"heap_cmp":1026,"insertion":0.00041570000030333176,"insertion_cmp":2553,"timsort":2.7500002033775672e-05},{"n":500,"merge":0.0013125000004947651,"merge_cmp":3831,"quick":0.0014986000023782253,"quick_cmp":4571,"heap":0.0017246999996132217,"heap_cmp":7411,"insertion":0.010128499998245388,"insertion_cmp":59289,"timsort":0.00020479999875533395},{"n":1000,"merge":0.0030602000006183516,"merge_cmp":8718,"quick":0.003448999999818625,"quick_cmp":10022,"heap":0.004411200003232807,"heap_cmp":16814,"insertion":0.04623649999848567,"insertion_cmp":262734,"timsort":0.0004426000014063902},{"n":2000,"merge":0.006586899999092566,"merge_cmp":19386,"quick":0.007849800000258256,"quick_cmp":25144,"heap":0.009918900002958253,"heap_cmp":37726,"insertion":0.16758190000109607,"insertion_cmp":982555,"timsort":0.0007808000009390526},{"n":4000,"merge":0.014546899998094887,"merge_cmp":42818,"quick":0.011230100000830134,"quick_cmp":43955,"heap":0.020791099999769358,"heap_cmp":83426,"insertion":0.6464985999991768,"insertion_cmp":3950254,"timsort":0.0017560000014782418},{"n":8000,"merge":0.029218600000604056,"merge_cmp":93667,"quick":0.024804000000585802,"quick_cmp":100048,"heap":0.044408599998860154,"heap_cmp":182808,"insertion":null,"timsort":0.010951600001135375},{"n":16000,"merge":0.1795206999995571,"merge_cmp":203270,"quick":0.14649149999968358,"quick_cmp":205969,"heap":0.3470914999998058,"heap_cmp":397624,"insertion":null,"timsort":0.02261730000100215}],"knapsack":[{"n":25,"W":200,"cells":5226,"dp_2d":0.001002699998934986,"dp_1d":0.0009254999968106858,"greedy":8.370000068680383e-05,"opt_value":685,"greedy_value":685,"greedy_ratio":1.0},{"n":50,"W":200,"cells":10251,"dp_2d":0.002207900000939844,"dp_1d":0.0017189999998663552,"greedy":0.000158200000441866,"opt_value":1206,"greedy_value":1206,"greedy_ratio":1.0},{"n":100,"W":200,"cells":20301,"dp_2d":0.0042228999991493765,"dp_1d":0.0034104000005754642,"greedy":0.00027150000096298754,"opt_value":1494,"greedy_value":1493,"greedy_ratio":0.999330655957162},{"n":200,"W":200,"cells":40401,"dp_2d":0.00886470000114059,"dp_1d":0.006311500001174863,"greedy":0.00045449999743141234,"opt_value":1983,"greedy_value":1970,"greedy_ratio":0.9934442763489663},{"n":400,"W":200,"cells":80601,"dp_2d":0.018297400001756614,"dp_1d":0.012485399998695357,"greedy":0.001125899998442037,"opt_value":2850,"greedy_value":2849,"greedy_ratio":0.9996491228070176},{"n":800,"W":200,"cells":161001,"dp_2d":0.037711100001615705,"dp_1d":0.026020199999038596,"greedy":0.0023330000003625173,"opt_value":3670,"greedy_value":3667,"greedy_ratio":0.999182561307902},{"n":1600,"W":200,"cells":321801,"dp_2d":0.07952789999762899,"dp_1d":0.04891750000024331,"greedy":0.004823999999644002,"opt_value":5487,"greedy_value":5485,"greedy_ratio":0.9996355020958629}],"dijkstra":[{"V":51,"E":98,"dijkstra":9.473999962210655e-05},{"V":101,"E":187,"dijkstra":0.00018283999888808468},{"V":201,"E":377,"dijkstra":0.0004007800009276252},{"V":401,"E":751,"dijkstra":0.0008619200008979533},{"V":801,"E":1492,"dijkstra":0.0017181799994432367},{"V":1601,"E":2971,"dijkstra":0.00407242000073893},{"V":3201,"E":6003,"dijkstra":0.010217079998983535}],"tsp":[{"k":5,"nn":4.536666650286255e-05,"two_opt":2.3766666951511677e-05,"two_opt_gain":0.03702430734566838,"held_karp":0.00018323333279113285,"nn_ratio":1.0416505563431715,"two_opt_ratio":1.0000000000000002},{"k":7,"nn":3.2166667854956664e-05,"two_opt":3.0033332829286035e-05,"two_opt_gain":0.018875727505169332,"held_karp":0.0013556666672229767,"nn_ratio":1.0335366768796619,"two_opt_ratio":1.0135441968528884},{"k":9,"nn":4.2400000287064664e-05,"two_opt":4.20333344663959e-05,"two_opt_gain":0.023965041875590416,"held_karp":0.00775196666654665,"nn_ratio":1.0377733053549245,"two_opt_ratio":1.0129103518206675},{"k":11,"nn":5.130000014711792e-05,"two_opt":8.163333404809237e-05,"two_opt_gain":0.03747448361887766,"held_karp":0.05056009999922632,"nn_ratio":1.0404710818998737,"two_opt_ratio":1.0000000000000002},{"k":20,"nn":9.66333342754903e-05,"two_opt":0.00027983333347947337,"two_opt_gain":0.06180749467293965,"held_karp":null,"nn_ratio":null,"two_opt_ratio":null},{"k":40,"nn":0.0004105333318875637,"two_opt":0.0012941333334310912,"two_opt_gain":0.17335752043087405,"held_karp":null,"nn_ratio":null,"two_opt_ratio":null},{"k":80,"nn":0.0017423333338228986,"two_opt":0.006696833332777412,"two_opt_gain":0.10640954182566675,"held_karp":null,"nn_ratio":null,"two_opt_ratio":null},{"k":160,"nn":0.008904900001653004,"two_opt":0.039632333333429415,"two_opt_gain":0.18246294035791247,"held_karp":null,"nn_ratio":null,"two_opt_ratio":null}],"pipeline":[{"label":"small","parcels":30,"customers":15,"capacity":60,"vans":2,"trips":7,"distance":2076.8,"on_time":0.9333333333333333,"total":0.0034575999998196494,"sorting":0.00012880000213044696,"graph_build":4.540000009001233e-05,"knapsack_dp":0.001349100006336812,"dijkstra":0.0011423999967519194,"tsp_nearest_neighbour":0.00015199999688775279,"two_opt":0.00015100000746315345,"simulation":0.00020559999757097103},{"label":"medium","parcels":150,"customers":40,"capacity":120,"vans":4,"trips":16,"distance":8288.31,"on_time":0.82,"total":0.04172190000099363,"sorting":0.0007229000002553221,"graph_build":9.990000035031699e-05,"knapsack_dp":0.027952100004768,"dijkstra":0.008198799991077976,"tsp_nearest_neighbour":0.000683700003719423,"two_opt":0.0010718999983510002,"simulation":0.0006428000051528215},{"label":"large","parcels":600,"customers":120,"capacity":150,"vans":18,"trips":53,"distance":29277.81,"on_time":0.8733333333333333,"total":0.5553999000003387,"sorting":0.0038845000017317943,"graph_build":0.0002571000004536472,"knapsack_dp":0.43834950000746176,"dijkstra":0.0776280999998562,"tsp_nearest_neighbour":0.005697499989764765,"two_opt":0.006125800016889116,"simulation":0.005213799980992917},{"label":"x-large","parcels":1500,"customers":300,"capacity":200,"vans":32,"trips":97,"distance":70198.52,"on_time":0.6246666666666667,"total":3.377008499999647,"sorting":0.01235629999791854,"graph_build":0.0013992000021971762,"knapsack_dp":2.6962810999721114,"dijkstra":0.4935113000210549,"tsp_nearest_neighbour":0.018477000001439592,"two_opt":0.030272499985585455,"simulation":0.013090200005535735},{"label":"xx-large","parcels":3000,"customers":500,"capacity":250,"vans":50,"trips":158,"distance":114986.81,"on_time":0.546,"total":10.652634999998554,"sorting":0.032528600000659935,"graph_build":0.0011649999978544656,"knapsack_dp":8.874079800014442,"dijkstra":1.292389699989144,"tsp_nearest_neighbour":0.039778399990609614,"two_opt":0.0902692000308889,"simulation":0.025128599991148803}],"optimisation":[{"label":"medium","parcels":150,"variant":"baseline (no cache, full DP)","total":0.05037779999838676,"knapsack_dp":0.027083900004072348,"dijkstra":0.0162559000091278,"dijkstra_runs":146,"trips":16,"distance":8288.31,"on_time":0.82},{"label":"medium","parcels":150,"variant":"+ Dijkstra cache","total":0.039661499999056105,"knapsack_dp":0.026654000004782574,"dijkstra":0.0067103000001225155,"dijkstra_runs":40,"trips":16,"distance":8288.31,"on_time":0.82},{"label":"medium","parcels":150,"variant":"+ cache + DP window 60","total":0.03251589999854332,"knapsack_dp":0.01967779999540653,"dijkstra":0.008149200006300816,"dijkstra_runs":40,"trips":16,"distance":8877.15,"on_time":0.7733333333333333},{"label":"large","parcels":600,"variant":"baseline (no cache, full DP)","total":0.6964671999994607,"knapsack_dp":0.45578589998331154,"dijkstra":0.19332520001989906,"dijkstra_runs":619,"trips":53,"distance":29277.81,"on_time":0.8733333333333333},{"label":"large","parcels":600,"variant":"+ Dijkstra cache","total":0.5700438999992912,"knapsack_dp":0.4392129000116256,"dijkstra":0.0865198999963468,"dijkstra_runs":121,"trips":53,"distance":29277.81,"on_time":0.8733333333333333},{"label":"large","parcels":600,"variant":"+ cache + DP window 60","total":0.18139979999978095,"knapsack_dp":0.09454890000415617,"dijkstra":0.059397699991677655,"dijkstra_runs":121,"trips":53,"distance":29660.96,"on_time":0.9233333333333333},{"label":"x-large","parcels":1500,"variant":"baseline (no cache, full DP)","total":4.244333099999494,"knapsack_dp":2.715904699995008,"dijkstra":1.3304629000122077,"dijkstra_runs":1554,"trips":97,"distance":70198.52,"on_time":0.6246666666666667},{"label":"x-large","parcels":1500,"variant":"+ Dijkstra cache","total":3.4355050999984087,"knapsack_dp":2.7663791999912064,"dijkstra":0.46979019997888827,"dijkstra_runs":301,"trips":97,"distance":70198.52,"on_time":0.6246666666666667},{"label":"x-large","parcels":1500,"variant":"+ cache + DP window 60","total":0.7327159999986179,"knapsack_dp":0.2571608999824093,"dijkstra":0.35077830001318944,"dijkstra_runs":301,"trips":98,"distance":70993.53,"on_time":0.6826666666666666}]};
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const clock = m => { const t = Math.round(m) + 480; return String(Math.floor(t/60)%24).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); };
+const fmt = (x, d=1) => Number(x).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const PRIO = {EXPRESS:"--s7", PRIORITY:"--s2", STANDARD:"--s3"};
+const tip = $("#tip");
+function showTip(ev, html){ tip.innerHTML = html; tip.style.display="block";
+  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x+"px"; tip.style.top = y+"px"; }
+function hideTip(){ tip.style.display="none"; }
+
+// ---------- theme toggle
+$("#theme").onclick = () => { const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; renderAll(); };
+
+// ---------- KPIs
+const trips = DATA.trips;
+const delivered = trips.reduce((a,t)=>a+t.load_order.length,0);
+const onTime = trips.reduce((a,t)=>a+t.stops.reduce((b,s)=>b+s.parcels.filter(p=>!p.late).length,0),0);
+const dist = trips.reduce((a,t)=>a+t.route_length,0), nnDist = trips.reduce((a,t)=>a+t.nn_length,0);
+const util = trips.reduce((a,t)=>a+t.dp_weight,0)/(trips.length*DATA.capacity);
+$("#subtitle").textContent = `${DATA.dataset} · ${DATA.locations.length-1} customers · ${DATA.roads.length} roads · ${DATA.vans} van(s) × ${DATA.capacity} kg`;
+$("#kpis").innerHTML = [
+  ["Parcels delivered", `${delivered}`, `of ${DATA.sorted_queue.length} booked`],
+  ["Trips", `${trips.length} <span style="font-size:14px;color:var(--ink-3)">/ ${DATA.vans} vans</span>`, `${clock(Math.min(...trips.map(t=>t.start)))} – ${clock(Math.max(...trips.map(t=>t.end)))}`],
+  ["Total route", `${fmt(dist/10)} km`, `${fmt(dist)} map units`],
+  ["On time", `${fmt(100*onTime/Math.max(delivered,1))}%`, `${onTime} of ${delivered} parcels`],
+  ["Van utilisation", `${fmt(100*util)}%`, "average load / capacity"],
+  ["2-opt saving", `${fmt(100*(nnDist-dist)/nnDist)}%`, "shorter than nearest neighbour"],
+].map(([l,v,h])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="h">${h}</div></div>`).join("");
+
+// ---------- trip chips
+let cur = 0;
+$("#tripChips").innerHTML = trips.map((t,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===0}">Trip ${t.trip} · V${t.van}</button>`).join("");
+$("#tripChips").onclick = e => { const b = e.target.closest(".chip"); if(!b) return; cur = +b.dataset.i;
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", c===b)); renderTrip(); };
+
+// ---------- map
+const L = Object.fromEntries(DATA.locations.map(l=>[l.node_id,l]));
+function renderMap(){
+  const svg = $("#map"); svg.innerHTML = ""; svg.setAttribute("viewBox","-4 -4 108 108");
+  const g = el("g",{transform:"translate(0,100) scale(1,-1)"},svg);
+  const defs = el("defs",{},svg);
+  const mk = el("marker",{id:"arr",viewBox:"0 0 10 10",refX:"6",refY:"5",markerWidth:"4",markerHeight:"4",orient:"auto-start-reverse"},defs);
+  el("path",{d:"M0,0 L10,5 L0,10 z",fill:css("--s1")},mk);
+  for (const [u,v] of DATA.roads) el("line",{x1:L[u].x,y1:L[u].y,x2:L[v].x,y2:L[v].y,stroke:css("--grid"),"stroke-width":.45},g);
+  const t = trips[cur];
+  // other trips' stops, recessive
+  const stopsThis = new Set(t.stop_order);
+  // route path
+  t.stops.forEach(s=>{
+    const pts = s.path.map(n=>`${L[n].x},${L[n].y}`).join(" ");
+    el("polyline",{points:pts,fill:"none",stroke:css("--surface"),"stroke-width":2.2,"stroke-linejoin":"round"},g);
+    el("polyline",{points:pts,fill:"none",stroke:css("--s1"),"stroke-width":1.1,"stroke-linejoin":"round","stroke-linecap":"round","marker-end":"url(#arr)"},g);
+  });
+  for (const l of DATA.locations){
+    if (l.is_depot) continue;
+    const on = stopsThis.has(l.node_id);
+    const c = el("circle",{cx:l.x,cy:l.y,r:on?1.5:0.9,fill:on?css("--s1"):css("--ink-3"),stroke:css("--surface"),"stroke-width":.5},g);
+    const hit = el("circle",{cx:l.x,cy:l.y,r:3,fill:"transparent"},g);
+    const stop = t.stops.find(s=>s.node===l.node_id);
+    hit.addEventListener("mousemove",ev=>showTip(ev,`<b>${l.name}</b>node ${l.node_id}`+(stop?`<br>ETA ${clock(stop.arrival)} · ${stop.parcels.length} parcel(s)`:"<br>not on this trip")));
+    hit.addEventListener("mouseleave",hideTip);
+  }
+  // order labels (in an unflipped layer)
+  t.stop_order.slice(1,-1).forEach((n,i)=>{ const l = L[n];
+    const gx = el("g",{},svg);
+    el("circle",{cx:l.x,cy:100-l.y,r:2.6,fill:css("--surface"),stroke:css("--s1"),"stroke-width":.5},gx);
+    const tx = el("text",{x:l.x,y:100-l.y+1,"text-anchor":"middle","font-size":"2.8","font-weight":"700"},gx);
+    tx.style.fill = css("--ink"); tx.textContent = i+1; gx.style.pointerEvents="none"; });
+  const d = L[0];
+  const hub = el("rect",{x:d.x-2.6,y:100-d.y-2.6,width:5.2,height:5.2,rx:1.2,fill:css("--ink"),stroke:css("--surface"),"stroke-width":.6},svg);
+  const ht = el("text",{x:d.x,y:100-d.y-4,"text-anchor":"middle","font-size":"3","font-weight":"700"},svg); ht.textContent="HUB"; ht.style.fill=css("--ink");
+  hub.addEventListener("mousemove",ev=>showTip(ev,`<b>${d.name}</b>depot · trips start and end here`)); hub.addEventListener("mouseleave",hideTip);
+}
+
+// ---------- itinerary
+function renderItin(){
+  const t = trips[cur];
+  $("#itinTitle").textContent = `Trip ${t.trip} itinerary · van ${t.van}`;
+  $("#itinSub").textContent = `Departs ${clock(t.start)}, back ${clock(t.end)} · ${t.load_order.length} parcels · ${t.dp_weight}/${DATA.capacity} kg · ${fmt(t.route_length)} units`;
+  let rows = `<tr><th>#</th><th>Stop</th><th class="n">ETA</th><th>Parcels</th></tr>`;
+  t.stops.forEach((s,i)=>{
+    const ps = s.parcels.length ? s.parcels.map(p=>`<div class="pill"><span class="dot" style="background:var(${PRIO[p.priority]})"></span>${p.parcel_id} · ${p.weight} kg · due ${clock(p.deadline)} <span class="${p.late?"late":"ok"}">${p.late?"✘ late":"✔"}</span></div>`).join("") : `<span style="color:var(--ink-3)">return to hub</span>`;
+    rows += `<tr><td>${i+1}</td><td>${s.name}<div style="color:var(--ink-3);font-size:12px">+${fmt(s.leg,2)} units · ${s.path.length-1} road hops</div></td><td class="n">${clock(s.arrival)}</td><td>${ps}</td></tr>`;
+  });
+  $("#itin").innerHTML = rows;
+}
+
+// ---------- packing
+$("#prioLegend").innerHTML = Object.entries(PRIO).map(([k,v])=>`<span class="pill"><span class="dot" style="background:var(${v})"></span>${k}</span>`).join("") + `<span class="pill">▲ = fragile</span>`;
+function renderPack(){
+  const t = trips[cur];
+  $("#packTitle").textContent = `Van load · trip ${t.trip} (${t.dp_weight} of ${DATA.capacity} kg, DP value ${t.dp_value} pts)`;
+  const van = $("#van"); van.innerHTML = "";
+  t.load_order.forEach((p,i)=>{ const d = document.createElement("div");
+    d.style.flex = `${p.weight} 0 0`; d.style.background = `var(${PRIO[p.priority]})`;
+    d.textContent = p.weight >= 6 ? (p.fragile?"▲ ":"")+p.parcel_id.slice(3) : "";
+    d.onmousemove = ev => showTip(ev, `<b>${p.parcel_id}</b>load #${i+1} · ${p.weight} kg · ${p.priority}<br>value ${p.value} pts · due ${clock(p.deadline)}${p.fragile?"<br>fragile - kept on top":""}<br>to ${L[p.destination].name}`);
+    d.onmouseleave = hideTip; van.appendChild(d); });
+  const free = DATA.capacity - t.dp_weight;
+  if (free > 0){ const d = document.createElement("div"); d.style.flex = `${free} 0 0`; d.style.background="transparent"; van.appendChild(d); }
+  $("#vanCap").innerHTML = `<span>← loaded first (back of van)</span><span style="margin-left:auto">${free} kg free · door →</span>`;
+}
+
+// ---------- DP heatmap
+function renderHeat(){
+  const T = trips[0].dp_table_preview; if(!T.length){ $("#heat").innerHTML="<tr><td>Table not kept (space-optimised DP used).</td></tr>"; return; }
+  const W = T[0].length-1, step = Math.max(1, Math.ceil(W/8)); const cols=[]; for(let c=0;c<=W;c+=step) cols.push(c); if(cols[cols.length-1]!==W) cols.push(W);
+  const mx = Math.max(...T.flat()) || 1; const q = DATA.sorted_queue;
+  let h = `<tr><th>i</th><th>parcel</th>${cols.map(c=>`<th class="n">c=${c}</th>`).join("")}</tr>`;
+  T.forEach((row,i)=>{ h += `<tr><td>${i}</td><td>${i?q[i-1]:"–"}</td>` + cols.map(c=>{ const v=row[c], lvl=Math.min(5,Math.floor(6*v/(mx+1)));
+    return `<td style="background:var(--seq-${lvl});color:${lvl>=3?"#fff":"var(--ink)"}">${v}</td>`; }).join("") + "</tr>"; });
+  $("#heat").innerHTML = h;
+}
+
+// ---------- step bars
+function renderSteps(){
+  const e = Object.entries(DATA.timings), mx = Math.max(...e.map(x=>x[1])) || 1, tot = e.reduce((a,x)=>a+x[1],0);
+  $("#steps").innerHTML = e.map(([k,v])=>`<div style="display:grid;grid-template-columns:150px 1fr 72px;gap:10px;align-items:center;margin:7px 0">
+    <span style="color:var(--ink-2);font-size:12px">${k.replace(/_/g," ")}</span>
+    <div style="height:14px;background:var(--surface-2);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(.5,100*v/mx)}%;background:var(--s1);border-radius:0 4px 4px 0"></div></div>
+    <span style="text-align:right;font-variant-numeric:tabular-nums;font-size:12px">${fmt(v*1000,2)} ms</span></div>`).join("")
+    + `<div style="color:var(--ink-3);font-size:12px;margin-top:8px">Total ${fmt(tot*1000,2)} ms</div>`;
+}
+
+// ---------- trips table
+function renderTrips(){
+  let h = `<tr><th>Trip</th><th>Van</th><th>Window</th><th class="n">Parcels</th><th class="n">Load</th><th class="n">DP value</th><th class="n">Stops</th><th class="n">NN length</th><th class="n">2-opt length</th><th class="n">Saving</th><th class="n">On time</th></tr>`;
+  trips.forEach(t=>{ const on = t.stops.reduce((b,s)=>b+s.parcels.filter(p=>!p.late).length,0);
+    h += `<tr><td>${t.trip}</td><td>V${t.van}</td><td>${clock(t.start)}–${clock(t.end)}</td><td class="n">${t.load_order.length}</td><td class="n">${t.dp_weight} kg</td><td class="n">${t.dp_value}</td><td class="n">${t.stops.length-1}</td><td class="n">${fmt(t.nn_length,2)}</td><td class="n">${fmt(t.route_length,2)}</td><td class="n">${fmt(100*(t.nn_length-t.route_length)/(t.nn_length||1))}%</td><td class="n ${on===t.load_order.length?"ok":"late"}">${on}/${t.load_order.length}</td></tr>`; });
+  $("#trips").innerHTML = h;
+}
+
+// ---------- generic line chart (single y axis, hover crosshair)
+function lineChart(host, {title, desc, xs, series, xLabel, yLabel, log=false, fmtY=v=>fmt(v,2), ratio=false}){
+  const card = document.createElement("div"); card.className="card";
+  card.innerHTML = `<span class="tag">Phase 4 · Benchmark</span><h2>${title}</h2><p class="d">${desc}</p>`;
+  const legend = document.createElement("div"); legend.className="legend";
+  legend.innerHTML = series.length>1 ? series.map((s,i)=>`<span class="pill"><span class="dot" style="background:var(--s${i+1})"></span>${s.name}</span>`).join("") : "";
+  card.appendChild(legend); host.appendChild(card);
+  const Wd=560, H=280, m={l:58,r:16,t:10,b:40};
+  const svg = el("svg",{viewBox:`0 0 ${Wd} ${H}`,width:"100%",role:"img","aria-label":title,class:"chart"}); card.appendChild(svg);
+  const all = series.flatMap(s=>s.values).filter(v=>v!=null && v>0);
+  let y0 = log? Math.min(...all) : 0, y1 = Math.max(...all);
+  if (ratio){ y0 = Math.min(1, Math.floor(Math.min(...all)*50)/50); y1 = Math.max(y0+0.05, Math.ceil(y1*50)/50); }       // ratio charts: 1.00 = optimal baseline
+  const ty = v => log? Math.log10(v) : v; let a=ty(y0), b=ty(y1); if(log){a=Math.floor(a); b=Math.ceil(b);} else if(!ratio){ b*=1.08; }
+  // x positions are evenly spaced by index (sizes double each step, so this reads like a log axis)
+  const X = x => m.l + 12 + xs.indexOf(x)/Math.max(1,xs.length-1)*(Wd-m.l-m.r-24), Y = v => H-m.b - (ty(v)-a)/(b-a||1)*(H-m.t-m.b);
+  const ticks = log? Array.from({length:b-a+1},(_, i)=>10**(a+i)) : Array.from({length:5},(_, i)=>a+((b-a)/4)*i);
+  ticks.forEach(v=>{ const y = Y(v);
+    el("line",{x1:m.l,x2:Wd-m.r,y1:y,y2:y,stroke:css("--grid")},svg);
+    const t = el("text",{x:m.l-6,y:y+4,"text-anchor":"end"},svg); t.textContent = fmtY(v); });
+  xs.forEach(x=>{ const t = el("text",{x:X(x),y:H-m.b+16,"text-anchor":"middle"},svg); t.textContent = x.toLocaleString(); });
+  const xl = el("text",{x:(Wd+m.l)/2,y:H-6,"text-anchor":"middle"},svg); xl.textContent = xLabel;
+  const yl = el("text",{x:14,y:(H-m.b+m.t)/2,"text-anchor":"middle",transform:`rotate(-90 14 ${(H-m.b+m.t)/2})`},svg); yl.textContent = yLabel;
+  el("line",{x1:m.l,x2:Wd-m.r,y1:H-m.b,y2:H-m.b,stroke:css("--ink-3")},svg);
+  series.forEach((s,i)=>{ const col = css(`--s${i+1}`);
+    const pts = xs.map((x,j)=>[x,s.values[j]]).filter(p=>p[1]!=null && p[1]>0);
+    el("polyline",{points:pts.map(p=>`${X(p[0])},${Y(p[1])}`).join(" "),fill:"none",stroke:col,"stroke-width":2,"stroke-linejoin":"round"},svg);
+    pts.forEach(p=>el("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:col,stroke:css("--surface"),"stroke-width":2},svg));
+    if (series.length<=4 && pts.length){ const last=pts[pts.length-1]; }
+  });
+  const cross = el("line",{y1:m.t,y2:H-m.b,stroke:css("--ink-3"),"stroke-dasharray":"3 3",visibility:"hidden"},svg);
+  const hit = el("rect",{x:m.l,y:m.t,width:Wd-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",ev=>{ const r = svg.getBoundingClientRect(); const px = (ev.clientX-r.left)*Wd/r.width;
+    let j=0, best=1e9; xs.forEach((x,k)=>{ const d=Math.abs(X(x)-px); if(d<best){best=d;j=k;} });
+    cross.setAttribute("x1",X(xs[j])); cross.setAttribute("x2",X(xs[j])); cross.setAttribute("visibility","visible");
+    showTip(ev, `<b>${xLabel} = ${xs[j].toLocaleString()}</b>` + series.map((s,i)=>`<div class="pill"><span class="dot" style="background:var(--s${i+1})"></span>${s.name}: ${s.values[j]==null?"–":fmtY(s.values[j])}</div>`).join("")); });
+  hit.addEventListener("mouseleave",()=>{ hideTip(); cross.setAttribute("visibility","hidden"); });
+}
+
+function renderBench(){
+  const host = $("#benchWrap"); host.innerHTML="";
+  if(!BENCH){ host.innerHTML = `<div class="card"><h2>Benchmarks</h2><p class="d">Run <code>python main.py benchmark</code> then <code>python main.py report</code> to add the Phase 4 charts here.</p></div>`; return; }
+  const grid = document.createElement("div"); grid.className="grid2b"; host.appendChild(grid);
+  const ms = v => v==null?null:v*1000, msf = v => v>=100? fmt(v,0)+" ms" : v>=1? fmt(v,1)+" ms" : fmt(v,3)+" ms";
+  const S = BENCH.sorting;
+  lineChart(grid,{title:"E1 · Sorting time vs parcels",desc:"Log scale. Insertion sort grows as n²; the three n log n sorts stay close together.",xs:S.map(r=>r.n),xLabel:"parcels (n)",yLabel:"time (log scale)",log:true,fmtY:msf,
+    series:[["Merge sort","merge"],["Quick sort","quick"],["Heap sort","heap"],["Insertion sort","insertion"],["Python Timsort","timsort"]].map(([n,k])=>({name:n,values:S.map(r=>ms(r[k]))}))});
+  const K = BENCH.knapsack;
+  lineChart(grid,{title:"E2 · Knapsack time vs parcels (W = 200 kg)",desc:"Both DP versions grow linearly with n·W. Greedy is much faster but gives a worse answer.",xs:K.map(r=>r.n),xLabel:"parcels (n)",yLabel:"time",fmtY:msf,
+    series:[{name:"DP, 2-D table",values:K.map(r=>ms(r.dp_2d))},{name:"DP, 1-D optimised",values:K.map(r=>ms(r.dp_1d))},{name:"Greedy approx.",values:K.map(r=>ms(r.greedy))}]});
+  const D = BENCH.dijkstra;
+  lineChart(grid,{title:"E3 · Dijkstra time vs graph size",desc:"One single-source run, averaged over 5 sources. Grows close to linear because E ≈ 3V.",xs:D.map(r=>r.V),xLabel:"nodes |V|",yLabel:"time",fmtY:msf,
+    series:[{name:"Dijkstra (binary heap)",values:D.map(r=>ms(r.dijkstra))}]});
+  const T = BENCH.tsp;
+  lineChart(grid,{title:"E4 · Route construction time vs stops",desc:"Log scale. Held–Karp (exact) explodes as 2^k, so it only runs up to 11 stops.",xs:T.map(r=>r.k),xLabel:"stops (k)",yLabel:"time (log scale)",log:true,fmtY:msf,
+    series:[{name:"Nearest neighbour",values:T.map(r=>ms(r.nn))},{name:"2-opt",values:T.map(r=>ms(r.two_opt))},{name:"Held–Karp exact",values:T.map(r=>ms(r.held_karp))}]});
+  const Tq = T.filter(r=>r.nn_ratio!=null);
+  lineChart(grid,{title:"E4 · Route quality vs optimal",desc:"Tour length ÷ Held–Karp optimum (1.00 = optimal), averaged over 3 random cities.",xs:Tq.map(r=>r.k),xLabel:"stops (k)",yLabel:"ratio to optimum",ratio:true,fmtY:v=>fmt(v,3),
+    series:[{name:"Nearest neighbour",values:Tq.map(r=>r.nn_ratio)},{name:"NN + 2-opt",values:Tq.map(r=>r.two_opt_ratio)}]});
+  const K2 = BENCH.knapsack;
+  lineChart(grid,{title:"E2 · Greedy packing quality",desc:"Greedy value ÷ DP optimum (1.00 = optimal). The DP is always optimal.",xs:K2.map(r=>r.n),xLabel:"parcels (n)",yLabel:"ratio to optimum",ratio:true,fmtY:v=>fmt(v,3),
+    series:[{name:"Greedy ÷ DP optimum",values:K2.map(r=>r.greedy_ratio)}]});
+  // pipeline table
+  const P = BENCH.pipeline, steps = ["sorting","graph_build","knapsack_dp","dijkstra","tsp_nearest_neighbour","two_opt","simulation"];
+  const card = document.createElement("div"); card.className="card";
+  card.innerHTML = `<span class="tag">Phase 4 · Benchmark</span><h2>E5 · End-to-end pipeline, small to largest</h2><p class="d">Milliseconds per step; the largest step in each row is in bold.</p>
+   <div class="scroll"><table><tr><th>Dataset</th><th class="n">Parcels</th><th class="n">Customers</th><th class="n">Vans</th><th class="n">Trips</th>${steps.map(s=>`<th class="n">${s.replace(/_/g," ").replace("tsp nearest neighbour","nearest nbr")}</th>`).join("")}<th class="n">Total</th><th class="n">On time</th></tr>
+   ${P.map(r=>{ const mx=Math.max(...steps.map(s=>r[s])); return `<tr><td>${r.label}</td><td class="n">${r.parcels}</td><td class="n">${r.customers}</td><td class="n">${r.vans}</td><td class="n">${r.trips}</td>${steps.map(s=>`<td class="n" style="${r[s]===mx?"font-weight:700":""}">${fmt(r[s]*1000,1)}</td>`).join("")}<td class="n">${fmt(r.total*1000,1)}</td><td class="n">${fmt(100*r.on_time)}%</td></tr>`;}).join("")}</table></div>`;
+  host.appendChild(card);
+  if (BENCH.optimisation){
+    const O = BENCH.optimisation, c2 = document.createElement("div"); c2.className="card";
+    c2.innerHTML = `<span class="tag">Phase 4 · Optimisation</span><h2>E6 · Before vs after optimisation</h2><p class="d">Caching Dijkstra results is exact and needs far fewer searches. The DP window (only the 60 most urgent parcels) is much faster but is a heuristic, so quality can move either way.</p>
+     <div class="scroll"><table><tr><th>Dataset</th><th>Variant</th><th class="n">Total time</th><th class="n">Speed-up</th><th class="n">Dijkstra runs</th><th class="n">Trips</th><th class="n">Distance</th><th class="n">On time</th></tr>
+     ${O.map(r=>{ const base = O.find(x=>x.label===r.label).total; return `<tr><td>${r.label}</td><td>${r.variant}</td><td class="n">${fmt(r.total*1000,1)} ms</td><td class="n">${fmt(base/r.total,2)}×</td><td class="n">${r.dijkstra_runs}</td><td class="n">${r.trips}</td><td class="n">${fmt(r.distance,0)}</td><td class="n">${fmt(100*r.on_time)}%</td></tr>`;}).join("")}</table></div>`;
+    host.appendChild(c2);
+  }
+}
+
+// ---------- Phase 2.1 dispatch queue
+function renderQueue(){
+  const P = Object.fromEntries(trips.flatMap(t=>t.load_order).map(p=>[p.parcel_id,p]));
+  const rows = DATA.sorted_queue.slice(0,10).map((id,i)=>{ const p=P[id]; if(!p) return `<tr><td>${i+1}</td><td>${id}</td><td colspan="5">not planned</td></tr>`;
+    return `<tr><td class="n">${i+1}</td><td>${id}</td><td><span class="pill"><span class="dot" style="background:var(${PRIO[p.priority]})"></span>${p.priority}</span></td><td class="n">${clock(p.deadline)}</td><td class="n">${p.weight} kg</td><td class="n">${p.value}</td><td>${L[p.destination].name}</td></tr>`; }).join("");
+  $("#queue").innerHTML = `<tr><th class="n">#</th><th>Parcel</th><th>Service</th><th class="n">Deadline</th><th class="n">Weight</th><th class="n">Value</th><th>Destination</th></tr>${rows}
+    <tr><td colspan="7" style="color:var(--ink-3)">… ${DATA.sorted_queue.length-10} more parcels</td></tr>`;
+}
+
+// ---------- Phase 5 explanation
+function renderExplain(){
+  $("#explain").innerHTML = `<p>ParcelPilot planned <b>${delivered}</b> of ${DATA.sorted_queue.length} parcels in <b>${trips.length}</b> trips with ${DATA.vans} van(s).
+  Merge sort put the most urgent parcels first. For every trip the knapsack DP picked the most valuable set that fits ${DATA.capacity} kg, which kept vans <b>${fmt(100*util)}%</b> full on average.</p>
+  <p>Dijkstra found the real road distance between every pair of stops. Nearest neighbour built each route and 2-opt made it <b>${fmt(100*(nnDist-dist)/nnDist)}%</b> shorter in total.
+  The simulated ETAs show <b>${fmt(100*onTime/Math.max(delivered,1))}%</b> of parcels arriving before their deadline.</p>
+  <p style="color:var(--ink-3)">Full write-up: README.md · docs/PHASE1_DESIGN.md · docs/FINAL_REPORT.md</p>`;
+}
+
+function renderTrip(){ renderMap(); renderItin(); renderPack(); }
+function renderAll(){ renderQueue(); renderTrip(); renderHeat(); renderSteps(); renderTrips(); renderBench(); renderExplain(); }
+renderAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+</script></body></html>

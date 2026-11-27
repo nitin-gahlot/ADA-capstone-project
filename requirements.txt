@@ -1,0 +1,3 @@
+﻿# The core system needs only the Python 3.10+ standard library.
+# Optional: PNG benchmark charts written by `python main.py benchmark`.
+matplotlib>=3.7
