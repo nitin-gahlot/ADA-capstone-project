@@ -260,6 +260,7 @@ nearest-neighbour tour improved by 2-opt. On trip 1 this equals the proven optim
 ### Originality
 
 The following features go beyond the brief:
+
 * deadline-aware ("at-risk") knapsack values
 * fleet dispatch with a min-heap
 * LIFO + fragile-aware loading plan
